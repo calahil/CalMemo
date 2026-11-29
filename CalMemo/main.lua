@@ -1,9 +1,31 @@
 local addonName, cm = ...
 
-CalMemo = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0", "AceEvent-3.0")
-
 cm.name = addonName
+
+CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0", "AceEvent-3.0")
+
 cm.addon = CalMemo
+
+local ft = {
+    button = {
+        n = "Button",
+        t = "UIPanelButtonTemplate",
+        x = 244,
+        y = 25,
+        p = "TOPLEFT",
+        ox = 3,
+        oy = -25,
+    },
+    titleFrame = {
+        n = "Frame",
+        t = "BasicFrameTemplateWithInset",
+        x = 250,
+        y = 150,
+        p = "TOPLEFT",
+        ox = 0,
+        oy = 0,
+    },
+}
 
 local NORMAL_FONT_COLOR = NORMAL_FONT_COLOR
 
@@ -23,18 +45,17 @@ local options = {
     }
 }
 
-function CalMemo:Frame(type, name, parent, template)
-    CalMemo:Print(type, name, parent, template)
+function CalMemo:Frame(type, name, parent)
     local color = NORMAL_FONT_COLOR
-    CalMemo:Print("Made it here before crashing")
-    local f = CreateFrame(type, name, parent, template)
-    f:SetPoint("TOPLEFT")
-    f:SetSize(250, 150)
 
-    CalMemo:Print("Frame created")
+    local f = CreateFrame(type.n, name, parent, type.t)
+    f:SetPoint(type.p, parent, type.p, type.ox, type.oy)
+    f:SetSize(type.x, type.y)
 
-    CalMemo:Print("Backdrop set")
-    f.TitleText:SetText(addonName)
+    if type.t == ft.titleFrame then
+        f.TitleText:SetText(cm.name)
+    end
+
     --The mover frame text
     f.value = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.value:SetPoint("CENTER")
@@ -60,8 +81,11 @@ function CalMemo:OnInitialize()
     self:RegisterChatCommand("calmemo", "SlashCommand")
     self:RegisterChatCommand("cm", "SlashCommand")
     self.message = "Welcome Home!"
-    cm.mainFrame = CalMemo:Frame("Frame", cm.name, UIParent, "BasicFrameTemplateWithInset")
-    self:Print(addonName, "Loaded!")
+    cm.mainFrame = CalMemo:Frame(ft.titleFrame, cm.name, UIParent)
+
+    cm.mainFrame.btn = cm.addon:Frame(ft.button, "item", cm.mainFrame)
+
+    self:Print(cm.name, "Loaded!")
 end
 
 function CalMemo:OnEnable()
@@ -81,7 +105,7 @@ end
 
 function CalMemo:ZONE_CHANGED()
     local subzone = GetSubZoneText()
-    self:Print(addonName, ": New Zone=", GetZoneText(), subzone)
+    self:Print(cm.name, ": New Zone=", GetZoneText(), subzone)
     if GetBindLoaction() == subzone then
         self:Print("Welcome Home!")
     end
