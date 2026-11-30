@@ -28,8 +28,8 @@ local ft = {
 }
 
 local GetSubZoneText = GetSubZoneText
+local GetBindLocation = GetBindLocation
 local GetZoneText = GetZoneText
-local GetBindLoaction = GetBindLoaction
 
 local NORMAL_FONT_COLOR = NORMAL_FONT_COLOR
 
@@ -57,24 +57,46 @@ local options = {
 }
 
 local defaults = {
-	profile = {
-		message = "Welcome Home!",
-        showOnScreen = true,
-        memos = {
-            "Item 1",
-            "Item 2",
-            "Item 3",
-            "Item 4",
-            "Item 5",
-            "Note that t[0] is never reached because it starts counting at [1], t['four'] is never reached because it is not an array index, and t[5] is never reached because the iterator ceases when it checks t[4] and finds a nil value.",
-            "Item 7",
-            "Item 8",
-            "Item 9",
-            "Item 10",
-            "Item 11",
+        profile = {
+            message = "Welcome Home!",
+            showOnScreen = true,
+            memos = {
+                "Item 1",
+                "Item 2",
+                "Item 3",
+                "Item 4",
+                "Item 5",
+                "Note that t[0] is never reached because it starts counting at [1], t['four'] is never reached because it is not an array index, and t[5] is never reached because the iterator ceases when it checks t[4] and finds a nil value.",
+                "Item 7",
+                "Item 8",
+                "Item 9",
+                "Item 10",
+                "Item 11",
+            },
         },
-	},
-}
+    }
+
+
+    --[[ local function AddSpellbookButton()
+    local spellBook = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
+    if not spellBook or spellBook.MyCustomButton then return end
+
+    local btn = CreateFrame("Button", "MyAddonSpellbookButton", spellBook, "UIPanelButtonTemplate")
+    btn:SetSize(110, 24)
+    btn:SetText("My Button")
+
+    btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -2)
+
+    btn:SetScript("OnClick", function(self, mouseButton)
+        print("Spellbook button clicked!")
+    end)
+
+    spellBook.MyCustomButton = btn
+end
+
+kEventUtil.ContinueOnAddOnLoaded("Blizzard_PlayerSpells", AddSpellbookButton)
+]]
+
 
 function CalMemo:GetMessage(info)
     return self.db.profile.message
@@ -93,7 +115,6 @@ function CalMemo:ToggleShowOnScreen(info, value)
 end
 
 function CalMemo:OnInitialize()
-
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
     self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_options", cm.name)
@@ -149,36 +170,6 @@ function CalMemo:OnInitialize()
         offset = { 0, 0 },
     })
 
-    --[[ cm.itemFrame = CalMemo:Frame({
-        type = "Frame",
-        template = "",
-        name = "itemFrame",
-        parent = cm.mainFrame,
-        size = { 264, 252 },
-        point = "TOPLEFT",
-        offset = { 4, -26 },
-    })
-
-    cm.scrollFrame = CalMemo:Frame({
-        type = "ScrollFrame",
-        name = "scrollFrame",
-        parent = cm.itemFrame,
-        template = "ScrollFrameTemplate",
-        size = { cm.itemFrame:GetWidth(), cm.itemFrame:GetHeight() },
-        point = "TOPLEFT",
-        offset = { 4, -10 },
-    })
-
-    cm.itemsScroller = CalMemo:Frame({
-        type = "Frame",
-        name = "itemsScroller",
-        parent = cm.scrollFrame,
-        template = "",
-        size = { cm.itemFrame:GetWidth(), cm.itemFrame:GetHeight() },
-        point = "TOPLEFT",
-        offset = { 4, -4 },
-    }) ]]
-
     cm.scrollFrame:SetScrollChild(cm.itemsScroller)
 
     cm.itemsScroller.items = {}
@@ -186,6 +177,35 @@ function CalMemo:OnInitialize()
     for index, value in ipairs(self.db.profile.memos) do
         cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
     end
+
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    f:SetScript("OnEvent", function(self, event, addonName)
+        if addonName == "Blizzard_PlayerSpells" or PlayerSpellsFrame then
+            self:UnregisterEvent("ADDON_LOADED")
+
+            if not PlayerSpellsFrame then
+                print("Debug: PlayerSpellsFrame is nil")
+                return
+            end
+
+            local parent = PlayerSpellsFrame.SpellBookFrame or PlayerSpellsFrame
+            if parent.MyCustomButton then return end
+
+            local btn = CreateFrame("Button", "MyAddonSpellbookButton", parent, "UIPanelButtonTemplate")
+            btn:SetSize(110, 24)
+            btn:SetText("My Button")
+            btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -2)
+            btn:SetFrameStrata("HIGH")
+
+            btn:SetScript("OnClick", function()
+                print("Spellbook button clicked!")
+            end)
+
+            parent.MyCustomButton = btn
+            print("Debug: Spellbook button created on", parent:GetName() or "SpellBookFrame")
+        end
+    end)
 
     self:Print(cm.name, "Loaded!")
 end
@@ -206,9 +226,11 @@ function CalMemo:SlashCommand(msg)
 end
 
 function CalMemo:ZONE_CHANGED()
-    if GetBindLoaction() == GetSubZoneText() then
+    local subzone = GetSubZoneText()
+
+    if GetBindLocation() == subzone then
         UIErrorsFrame:AddMessage(self.db.profile.message, 1, 1, 1)
     else
-        self:Print(self.db.profile.message)
+        self:Print("You have changed zones!", GetZoneText(), subzone)
     end
 end

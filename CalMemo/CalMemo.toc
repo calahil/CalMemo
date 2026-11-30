@@ -3,7 +3,8 @@
 ## Notes: A simple todo list for capital cities.
 ## Author: calahil
 ## Version: 1.0
-## SavedVariables: WelcomeHomeDB
+## SavedVariables: CalMemoDB
+## SavedVariablesPerCharacter: CalMemoCharDB
 ## OptionalDeps: Ace3
 ## RequiredInterface: 16001
 
