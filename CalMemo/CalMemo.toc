@@ -3,6 +3,8 @@
 ## Notes: A simple todo list for capital cities.
 ## Author: calahil
 ## Version: 1.0
+## SavedVariables: WelcomeHomeDB
+## OptionalDeps: Ace3
 ## RequiredInterface: 16001
 
 Libs\LibStub\LibStub.lua
@@ -17,3 +19,4 @@ Libs\AceConfig-3.0\AceConfig-3.0.xml
 
 
 main.lua
+util.lua

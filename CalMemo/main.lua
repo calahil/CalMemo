@@ -27,6 +27,10 @@ local ft = {
     },
 }
 
+local GetSubZoneText = GetSubZoneText
+local GetZoneText = GetZoneText
+local GetBindLoaction = GetBindLoaction
+
 local NORMAL_FONT_COLOR = NORMAL_FONT_COLOR
 
 local options = {
@@ -41,49 +45,147 @@ local options = {
             usage = "<Your Message>",
             get = "GetMessage",
             set = "SetMessage",
-        }
+        },
+        showOnScreen = {
+            type = "toggle",
+            name = "Show on Screen",
+            desc = "IsShowOnScreen",
+            get = "IsShowOnScreen",
+            set = "ToggleShowOnScreen"
+        },
     }
 }
 
-function CalMemo:Frame(type, name, parent)
-    local color = NORMAL_FONT_COLOR
-
-    local f = CreateFrame(type.n, name, parent, type.t)
-    f:SetPoint(type.p, parent, type.p, type.ox, type.oy)
-    f:SetSize(type.x, type.y)
-
-    if type.t == ft.titleFrame then
-        f.TitleText:SetText(cm.name)
-    end
-
-    --The mover frame text
-    f.value = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.value:SetPoint("CENTER")
-    f.value:SetTextColor(color.r, color.g, color.b)
-    f.value:SetText(name)
-    --The name to display when the frame is being moved
-    f.name = name
-
-    return f
-end
+local defaults = {
+	profile = {
+		message = "Welcome Home!",
+        showOnScreen = true,
+        memos = {
+            "Item 1",
+            "Item 2",
+            "Item 3",
+            "Item 4",
+            "Item 5",
+            "Note that t[0] is never reached because it starts counting at [1], t['four'] is never reached because it is not an array index, and t[5] is never reached because the iterator ceases when it checks t[4] and finds a nil value.",
+            "Item 7",
+            "Item 8",
+            "Item 9",
+            "Item 10",
+            "Item 11",
+        },
+	},
+}
 
 function CalMemo:GetMessage(info)
-    return self.message
+    return self.db.profile.message
 end
 
 function CalMemo:SetMessage(info, value)
-    self.message = value
+    self.db.profile.message = value
+end
+
+function CalMemo:IsShowOnScreen(info)
+    return self.db.profile.showOnScreen
+end
+
+function CalMemo:ToggleShowOnScreen(info, value)
+    self.db.profile.showOnScreen = value
 end
 
 function CalMemo:OnInitialize()
-    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name, options)
-    self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name, cm.name)
+
+    self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults)
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
+    self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_options", cm.name)
+
+    local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
+
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_Profiles", profiles)
+
+    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_Profiles", "Profiles", "CalMemo")
+
     self:RegisterChatCommand("calmemo", "SlashCommand")
     self:RegisterChatCommand("cm", "SlashCommand")
-    self.message = "Welcome Home!"
-    cm.mainFrame = CalMemo:Frame(ft.titleFrame, cm.name, UIParent)
 
-    cm.mainFrame.btn = cm.addon:Frame(ft.button, "item", cm.mainFrame)
+    self.message = "Welcome Home!"
+    self.showOnScreen = true
+
+    cm.mainFrame = CalMemo:Frame({
+        type = "Frame",
+        name = cm.name,
+        template = "BasicFrameTemplateWithInset",
+        size = { 300, 300 },
+        point = "TOPLEFT",
+        offset = { 0, 0 },
+    })
+
+    cm.mainFrame:SetMovable(true)
+    cm.mainFrame:EnableMouse(true)
+    cm.mainFrame:RegisterForDrag("LeftButton")
+    cm.mainFrame:SetScript("OnDragStart", function(self, button)
+        self:StartMoving()
+    end)
+    cm.mainFrame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+    end)
+
+    cm.scrollFrame = CalMemo:Frame({
+        type = "ScrollFrame",
+        name = "scrollFrame",
+        parent = cm.mainFrame,
+        template = "ScrollFrameTemplate",
+        size = { cm.mainFrame:GetWidth() - 36, cm.mainFrame:GetHeight() - 60 },
+        point = "TOPLEFT",
+        offset = { 4, -40 },
+    })
+
+    cm.itemsScroller = CalMemo:Frame({
+        type = "Frame",
+        name = "itemsScroller",
+        parent = cm.scrollFrame,
+        template = "",
+        size = { cm.scrollFrame:GetWidth(), cm.scrollFrame:GetHeight() },
+        point = "TOPLEFT",
+        offset = { 0, 0 },
+    })
+
+    --[[ cm.itemFrame = CalMemo:Frame({
+        type = "Frame",
+        template = "",
+        name = "itemFrame",
+        parent = cm.mainFrame,
+        size = { 264, 252 },
+        point = "TOPLEFT",
+        offset = { 4, -26 },
+    })
+
+    cm.scrollFrame = CalMemo:Frame({
+        type = "ScrollFrame",
+        name = "scrollFrame",
+        parent = cm.itemFrame,
+        template = "ScrollFrameTemplate",
+        size = { cm.itemFrame:GetWidth(), cm.itemFrame:GetHeight() },
+        point = "TOPLEFT",
+        offset = { 4, -10 },
+    })
+
+    cm.itemsScroller = CalMemo:Frame({
+        type = "Frame",
+        name = "itemsScroller",
+        parent = cm.scrollFrame,
+        template = "",
+        size = { cm.itemFrame:GetWidth(), cm.itemFrame:GetHeight() },
+        point = "TOPLEFT",
+        offset = { 4, -4 },
+    }) ]]
+
+    cm.scrollFrame:SetScrollChild(cm.itemsScroller)
+
+    cm.itemsScroller.items = {}
+
+    for index, value in ipairs(self.db.profile.memos) do
+        cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
+    end
 
     self:Print(cm.name, "Loaded!")
 end
@@ -104,9 +206,9 @@ function CalMemo:SlashCommand(msg)
 end
 
 function CalMemo:ZONE_CHANGED()
-    local subzone = GetSubZoneText()
-    self:Print(cm.name, ": New Zone=", GetZoneText(), subzone)
-    if GetBindLoaction() == subzone then
-        self:Print("Welcome Home!")
+    if GetBindLoaction() == GetSubZoneText() then
+        UIErrorsFrame:AddMessage(self.db.profile.message, 1, 1, 1)
+    else
+        self:Print(self.db.profile.message)
     end
 end
