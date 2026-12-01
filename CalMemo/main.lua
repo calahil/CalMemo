@@ -179,7 +179,9 @@ function CalMemo:OnInitialize()
         cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
     end
 
-    local f = CreateFrame("Frame")
+    CalMemo:BlizzUI_Button(Blizzard_PlayerSpells, PlayerSpellsFrame.SpellBookFrame)
+    CalMemo:BlizzUI_Button(Blizzard_PlayerSpells)
+    --[[ local f = CreateFrame("Frame")
     f:RegisterEvent("ADDON_LOADED")
     f:SetScript("OnEvent", function(self, event, addonName)
         if addonName == "Blizzard_PlayerSpells" or PlayerSpellsFrame then
@@ -206,7 +208,7 @@ function CalMemo:OnInitialize()
 
             parent.MyCustomButton = btn
         end
-    end)
+    end) ]]
 
     self:Print(cm.name, "Loaded!")
 end
