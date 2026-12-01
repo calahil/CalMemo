@@ -20,4 +20,5 @@ Libs\AceConfig-3.0\AceConfig-3.0.xml
 
 main.lua
 util.lua
-strings.lua
+vars.lua
+blizzard.lua

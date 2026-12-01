@@ -1,0 +1,17 @@
+{
+    "globals": {
+        "read": [
+        ],
+        "write": [
+            "CalMemoDB"
+        ]
+    },
+    "flavors": [
+        "forever"
+    ],
+    "hint": {
+        "functionReturnTypes": true,
+        "parameterTypes": true,
+        "chainedReturnTypes": true
+    }
+}

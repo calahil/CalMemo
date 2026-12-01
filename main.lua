@@ -2,9 +2,10 @@ local addonName, cm = ...
 
 cm.name = addonName
 
-CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0", "AceEvent-3.0")
+---@class CalMemo : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0
+_G.CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0", "AceEvent-3.0")
 
-cm.addon = CalMemo
+
 cm.strings = {}
 
 local ft = {
@@ -31,6 +32,11 @@ local ft = {
 local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
 local GetZoneText = GetZoneText
+local GetProfessions = GetProfessions
+local GetProfessionInfo = GetProfessionInfo
+local UnitName = UnitName
+local UnitClass = UnitClass
+local UnitRace = UnitRace
 
 local NORMAL_FONT_COLOR = NORMAL_FONT_COLOR
 
@@ -58,34 +64,12 @@ local options = {
 }
 
 local defaults = {
-        profile = {
-            message = "Welcome Home!",
-            showOnScreen = true,
-            memos = {},
-        },
-    }
-
-
-    --[[ local function AddSpellbookButton()
-    local spellBook = PlayerSpellsFrame and PlayerSpellsFrame.SpellBookFrame
-    if not spellBook or spellBook.MyCustomButton then return end
-
-    local btn = CreateFrame("Button", "MyAddonSpellbookButton", spellBook, "UIPanelButtonTemplate")
-    btn:SetSize(110, 24)
-    btn:SetText("My Button")
-
-    btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -2)
-
-    btn:SetScript("OnClick", function(self, mouseButton)
-        print("Spellbook button clicked!")
-    end)
-
-    spellBook.MyCustomButton = btn
-end
-
-kEventUtil.ContinueOnAddOnLoaded("Blizzard_PlayerSpells", AddSpellbookButton)
-]]
-
+    profile = {
+        message = "Welcome Home!",
+        showOnScreen = true,
+        memos = {},
+    },
+}
 
 function CalMemo:GetMessage(info)
     return self.db.profile.message
@@ -104,12 +88,23 @@ function CalMemo:ToggleShowOnScreen(info, value)
 end
 
 function CalMemo:AddMemo(memo)
-    self.db.profile.memos[#self.db.profile.memos+1] = memo
+    self.db.profile.memos[#self.db.profile.memos + 1] = memo
 
-    cm.itemsScroller.items[#cm.itemsScroller.items+1] = CalMemo:CreateItem(cm.itemsScroller, memo)
+    cm.itemsScroller.items[#cm.itemsScroller.items + 1] = CalMemo:CreateItem(cm.itemsScroller, memo)
 end
 
 function CalMemo:OnInitialize()
+    local prof1, prof2 = GetProfessions()
+local profName1 = GetProfessionInfo(prof1)
+local profName2 = GetProfessionInfo(prof2)
+
+cm.char = {
+    name = UnitName("player"),
+    class = UnitClass("player"),
+    race = UnitRace("player"),
+    prof1 = profName1,
+    prof2 = profName2,
+}
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
     self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_options", cm.name)
@@ -179,36 +174,11 @@ function CalMemo:OnInitialize()
         cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
     end
 
-    CalMemo:BlizzUI_Button(Blizzard_PlayerSpells, PlayerSpellsFrame.SpellBookFrame)
-    CalMemo:BlizzUI_Button(Blizzard_PlayerSpells)
-    --[[ local f = CreateFrame("Frame")
-    f:RegisterEvent("ADDON_LOADED")
-    f:SetScript("OnEvent", function(self, event, addonName)
-        if addonName == "Blizzard_PlayerSpells" or PlayerSpellsFrame then
-            self:UnregisterEvent("ADDON_LOADED")
-
-            if not PlayerSpellsFrame then
-                print("Debug: PlayerSpellsFrame is nil")
-                return
-            end
-
-            local parent = PlayerSpellsFrame.SpellBookFrame or PlayerSpellsFrame
-            if parent.MyCustomButton then return end
-
-            local btn = CreateFrame("Button", "MyAddonSpellbookButton", parent, "UIPanelButtonTemplate")
-            btn:SetSize(110, 24)
-            btn:SetText("Add to List")
-            btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -100)
-            btn:SetFrameStrata("HIGH")
-
-            btn:SetScript("OnClick", function()
-                print("Spellbook button clicked!")
-                CalMemo:AddMemo(cm.strings["Spellbook"])
-            end)
-
-            parent.MyCustomButton = btn
+    for k, v in pairs(cm.blizzUI) do
+        for index, value in ipairs(v) do
+            CalMemo:BlizzUI_Button(value)
         end
-    end) ]]
+    end
 
     self:Print(cm.name, "Loaded!")
 end
