@@ -5,6 +5,7 @@ cm.name = addonName
 CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0", "AceEvent-3.0")
 
 cm.addon = CalMemo
+cm.strings = {}
 
 local ft = {
     button = {
@@ -60,19 +61,7 @@ local defaults = {
         profile = {
             message = "Welcome Home!",
             showOnScreen = true,
-            memos = {
-                "Item 1",
-                "Item 2",
-                "Item 3",
-                "Item 4",
-                "Item 5",
-                "Note that t[0] is never reached because it starts counting at [1], t['four'] is never reached because it is not an array index, and t[5] is never reached because the iterator ceases when it checks t[4] and finds a nil value.",
-                "Item 7",
-                "Item 8",
-                "Item 9",
-                "Item 10",
-                "Item 11",
-            },
+            memos = {},
         },
     }
 
@@ -114,8 +103,14 @@ function CalMemo:ToggleShowOnScreen(info, value)
     self.db.profile.showOnScreen = value
 end
 
+function CalMemo:AddMemo(memo)
+    self.db.profile.memos[#self.db.profile.memos+1] = memo
+
+    cm.itemsScroller.items[#cm.itemsScroller.items+1] = CalMemo:CreateItem(cm.itemsScroller, memo)
+end
+
 function CalMemo:OnInitialize()
-    self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults)
+    self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
     self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_options", cm.name)
 
@@ -174,6 +169,12 @@ function CalMemo:OnInitialize()
 
     cm.itemsScroller.items = {}
 
+    if #self.db.profile.memos == 0 then
+        for i = 1, 10 do
+            self.db.profile.memos[i] = "item" .. i
+        end
+    end
+
     for index, value in ipairs(self.db.profile.memos) do
         cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
     end
@@ -194,16 +195,16 @@ function CalMemo:OnInitialize()
 
             local btn = CreateFrame("Button", "MyAddonSpellbookButton", parent, "UIPanelButtonTemplate")
             btn:SetSize(110, 24)
-            btn:SetText("My Button")
-            btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -2)
+            btn:SetText("Add to List")
+            btn:SetPoint("TOPRIGHT", PlayerSpellsFrame, "TOPRIGHT", -32, -100)
             btn:SetFrameStrata("HIGH")
 
             btn:SetScript("OnClick", function()
                 print("Spellbook button clicked!")
+                CalMemo:AddMemo(cm.strings["Spellbook"])
             end)
 
             parent.MyCustomButton = btn
-            print("Debug: Spellbook button created on", parent:GetName() or "SpellBookFrame")
         end
     end)
 
@@ -220,6 +221,8 @@ end
 function CalMemo:SlashCommand(msg)
     if not msg or msg:trim() == "" then
         Settings.OpenToCategory(self.optionsFrame.name)
+    elseif msg == "show" then
+        cm.mainFrame:Show()
     else
         self:Print("no soup")
     end
