@@ -16,15 +16,25 @@ function CalMemo:BlizzUI_Button(struct)
         if parent.CalMemoButton then return end
 
         local btnName = struct.frame:gsub("%.", "_") .. "_CalMemoButton"
-        local btn = CreateFrame("Button", btnName, parent, "UIPanelButtonTemplate")
-        btn:SetSize(110, 24)
-        btn:SetText("Add to List")
-        btn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", struct.offset[1], struct.offset[2])
+        local btn = CreateFrame("Button", btnName, parent)
+        btn:SetSize(32, 32)
+
+        local icon = btn:CreateTexture(nil, "BACKGROUND")
+        icon:SetAllPoints()
+
+        -- INV_Scroll_07 (or "Interface\\Icons\\INV_Scroll_07")
+        icon:SetTexture(134943)
+        -- ButtonHilight-Square
+        btn:SetHighlightTexture(130718, "ADD")
+        -- UI-Quickslot-Depress
+        btn:SetPushedTexture(130724)
+
+        btn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", struct.offset[1],
+                     struct.offset[2])
         btn:SetFrameStrata("HIGH")
 
         btn:SetScript("OnClick", function()
-            print("button clicked!")
-            CalMemo:AddMemo(cm.strings[struct.memo])
+            CalMemo:AddMemo(struct)
         end)
 
         parent.CalMemoButton = btn

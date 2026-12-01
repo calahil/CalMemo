@@ -3,31 +3,10 @@ local addonName, cm = ...
 cm.name = addonName
 
 ---@class CalMemo : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0
-_G.CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0", "AceEvent-3.0")
-
+_G.CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0",
+                                              "AceEvent-3.0")
 
 cm.strings = {}
-
-local ft = {
-    button = {
-        n = "Button",
-        t = "UIPanelButtonTemplate",
-        x = 244,
-        y = 25,
-        p = "TOPLEFT",
-        ox = 3,
-        oy = -25,
-    },
-    titleFrame = {
-        n = "Frame",
-        t = "BasicFrameTemplateWithInset",
-        x = 250,
-        y = 150,
-        p = "TOPLEFT",
-        ox = 0,
-        oy = 0,
-    },
-}
 
 local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
@@ -51,7 +30,7 @@ local options = {
             desc = "The message to be displayed when you get home.",
             usage = "<Your Message>",
             get = "GetMessage",
-            set = "SetMessage",
+            set = "SetMessage"
         },
         showOnScreen = {
             type = "toggle",
@@ -59,7 +38,7 @@ local options = {
             desc = "IsShowOnScreen",
             get = "IsShowOnScreen",
             set = "ToggleShowOnScreen"
-        },
+        }
     }
 }
 
@@ -67,134 +46,201 @@ local defaults = {
     profile = {
         message = "Welcome Home!",
         showOnScreen = true,
-        memos = {},
-    },
+        player = {name = "", class = "", race = "", prof1 = "", prof2 = ""},
+        memos = {}
+    }
 }
 
-function CalMemo:GetMessage(info)
-    return self.db.profile.message
-end
+function CalMemo:GetMessage(info) return cm.db.message end
 
-function CalMemo:SetMessage(info, value)
-    self.db.profile.message = value
-end
+function CalMemo:SetMessage(info, value) cm.db.message = value end
 
-function CalMemo:IsShowOnScreen(info)
-    return self.db.profile.showOnScreen
-end
+function CalMemo:IsShowOnScreen(info) return cm.db.showOnScreen end
 
-function CalMemo:ToggleShowOnScreen(info, value)
-    self.db.profile.showOnScreen = value
-end
+function CalMemo:ToggleShowOnScreen(info, value) cm.db.showOnScreen = value end
 
-function CalMemo:AddMemo(memo)
-    self.db.profile.memos[#self.db.profile.memos + 1] = memo
-
-    cm.itemsScroller.items[#cm.itemsScroller.items + 1] = CalMemo:CreateItem(cm.itemsScroller, memo)
+function CalMemo:AddMemo(struct)
+    local data = {["memo"] = struct.memo, ["category"] = struct.category}
+    cm.db.memos[#cm.db.memos + 1] = data
+    cm.memos:Insert(data)
 end
 
 function CalMemo:OnInitialize()
-    local prof1, prof2 = GetProfessions()
-local profName1 = GetProfessionInfo(prof1)
-local profName2 = GetProfessionInfo(prof2)
-
-cm.char = {
-    name = UnitName("player"),
-    class = UnitClass("player"),
-    race = UnitRace("player"),
-    prof1 = profName1,
-    prof2 = profName2,
-}
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
-    self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_options", cm.name)
+    self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
+                            cm.name .. "_options", cm.name)
 
     local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
 
-    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_Profiles", profiles)
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_Profiles",
+                                                  profiles)
 
-    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_Profiles", "Profiles", "CalMemo")
+    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_Profiles",
+                                                    "Profiles", "CalMemo")
 
     self:RegisterChatCommand("calmemo", "SlashCommand")
     self:RegisterChatCommand("cm", "SlashCommand")
 
-    self.message = "Welcome Home!"
-    self.showOnScreen = true
+    cm.db = self.db.profile
 
-    cm.mainFrame = CalMemo:Frame({
-        type = "Frame",
-        name = cm.name,
-        template = "BasicFrameTemplateWithInset",
-        size = { 300, 300 },
-        point = "TOPLEFT",
-        offset = { 0, 0 },
-    })
-
+    --[[ Main Frame ]]
+    cm.mainFrame = CreateFrame("Frame", cm.name, UIParent,
+                               "BasicFrameTemplateWithInset")
+    cm.mainFrame:SetSize(340, 440)
+    cm.mainFrame:SetPoint("TOPLEFT")
     cm.mainFrame:SetMovable(true)
     cm.mainFrame:EnableMouse(true)
     cm.mainFrame:RegisterForDrag("LeftButton")
-    cm.mainFrame:SetScript("OnDragStart", function(self, button)
-        self:StartMoving()
-    end)
-    cm.mainFrame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-    end)
+    cm.mainFrame:SetScript("OnDragStart",
+                           function(self, button) self:StartMoving() end)
+    cm.mainFrame:SetScript("OnDragStop",
+                           function(self) self:StopMovingOrSizing() end)
 
-    cm.scrollFrame = CalMemo:Frame({
-        type = "ScrollFrame",
-        name = "scrollFrame",
-        parent = cm.mainFrame,
-        template = "ScrollFrameTemplate",
-        size = { cm.mainFrame:GetWidth() - 36, cm.mainFrame:GetHeight() - 60 },
-        point = "TOPLEFT",
-        offset = { 4, -40 },
-    })
+    cm.mainFrame.TitleText:SetText(addonName)
 
-    cm.itemsScroller = CalMemo:Frame({
-        type = "Frame",
-        name = "itemsScroller",
-        parent = cm.scrollFrame,
-        template = "",
-        size = { cm.scrollFrame:GetWidth(), cm.scrollFrame:GetHeight() },
-        point = "TOPLEFT",
-        offset = { 0, 0 },
-    })
+    local inset = cm.mainFrame.Inset or cm.mainFrame
 
-    cm.scrollFrame:SetScrollChild(cm.itemsScroller)
+    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 1)
+    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -3)
+    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -3, 3)
+    parchment:SetAtlas("QuestLog-main-background")
 
-    cm.itemsScroller.items = {}
+    --[[ Scroll Box ]]
+    cm.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
+    cm.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -6)
+    cm.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -24, 6)
 
-    if #self.db.profile.memos == 0 then
-        for i = 1, 10 do
-            self.db.profile.memos[i] = "item" .. i
+    --[[ Scroll Bar ]]
+    cm.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
+    cm.scrollBar:SetPoint("TOPLEFT", cm.scrollBox, "TOPRIGHT", 4, 0)
+    cm.scrollBar:SetPoint("BOTTOMLEFT", cm.scrollBox, "BOTTOMRIGHT", 4, 0)
+    
+    -- [[ Scroll View ]]
+    cm.scrollView = CreateScrollBoxListLinearView()
+    cm.scrollView:SetElementExtent(28)
+    cm.scrollView:SetElementInitializer("Button", function(row, data)
+        row:SetHeight(28)
+
+        --[[ Create row widgets once when recycled ]]
+        if not row.Initialized then
+            row.Icon = row:CreateTexture(nil, "ARTWORK")
+            row.Icon:SetSize(22, 22)
+            row.Icon:SetPoint("LEFT", 4, 0)
+
+            row.Text = row:CreateFontString(nil, "OVERLAY", "QuestFont")
+            row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
+            row.Text:SetPoint("RIGHT", -4, 0)
+            row.Text:SetJustifyH("LEFT")
+
+            row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
+            row.Highlight:SetAllPoints()
+            row.Highlight:SetTexture(
+                "Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            row.Highlight:SetBlendMode("ADD")
+
+            row.Initialized = true
         end
-    end
 
-    for index, value in ipairs(self.db.profile.memos) do
-        cm.itemsScroller.items[index] = CalMemo:CreateItem(cm.itemsScroller, value)
-    end
+        --[[ Bind task data and local icon ]]
+        local iconID = cm.icons[data.category] or cm.icons["default"]
+        row.Icon:SetTexture(iconID)
+        row.Text:SetText(data.memo)
 
-    for k, v in pairs(cm.blizzUI) do
-        for index, value in ipairs(v) do
-            CalMemo:BlizzUI_Button(value)
-        end
-    end
+        row:SetScript("OnClick",
+                      function() print("Clicked task:", data.memo) end)
+    end)
 
+    ScrollUtil.InitScrollBoxListWithScrollBar(cm.scrollBox, cm.scrollBar,
+                                              cm.scrollView)
+
+    cm.memos = CreateDataProvider()
+
+    if #cm.db.memos > 0 then cm.memos:InsertTable(cm.db.memos) end
+
+    cm.scrollView:SetDataProvider(cm.memos)
     self:Print(cm.name, "Loaded!")
 end
 
 function CalMemo:OnEnable()
+
+    local prof1, prof2 = GetProfessions()
+
+    local profName1 = prof1 and string.lower(GetProfessionInfo(prof1)) or
+                          "default"
+    local profName2 = prof2 and string.lower(GetProfessionInfo(prof2)) or
+                          "default"
+    local _, classFile = UnitClass("player")
+    local p = self.db.profile.player
+    p.name = UnitName("player")
+    p.class = classFile and string.lower(classFile) or "class"
+    p.race = UnitRace("player")
+    p.prof1 = profName1
+    p.prof2 = profName2
+
+    cm.blizzUI = {
+        ["spells"] = {
+            {
+                ["addon"] = "Blizzard_PlayerSpells",
+                ["frame"] = "PlayerSpellsFrame.SpellBookFrame",
+                ["memo"] = cm.strings["Spellbook"],
+                ["category"] = p.class,
+                ["offset"] = {-18, -64}
+            }
+        },
+        ["professions"] = {
+            {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession1",
+                ["memo"] = cm.strings["Profession1"],
+                ["category"] = cm.db.player.prof1,
+                ["offset"] = {-7, -6}
+            }, {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession2",
+                ["memo"] = cm.strings["Profession2"],
+                ["category"] = cm.db.player.prof2,
+                ["offset"] = {-7, -6}
+            }, {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession1",
+                ["memo"] = cm.strings["Profession3"],
+                ["category"] = "cooking",
+                ["offset"] = {-7, -6}
+            }, {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession2",
+                ["memo"] = cm.strings["Profession4"],
+                ["category"] = "fishing",
+                ["offset"] = {-7, -6}
+            }, {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession3",
+                ["memo"] = cm.strings["Profession5"],
+                ["category"] = "firstaid",
+                ["offset"] = {-7, -6}
+            }
+        }
+    }
+
+    for k, v in pairs(cm.blizzUI) do
+        for index, value in ipairs(v) do CalMemo:BlizzUI_Button(value) end
+    end
     self:RegisterEvent("ZONE_CHANGED")
 end
 
-function CalMemo:OnDisable()
-end
+function CalMemo:OnDisable() end
 
 function CalMemo:SlashCommand(msg)
     if not msg or msg:trim() == "" then
         Settings.OpenToCategory(self.optionsFrame.name)
     elseif msg == "show" then
         cm.mainFrame:Show()
+    elseif msg == "clearMemos" then
+        CalMemo:Print("Clearing the Memos DB")
+        cm.db.memos = table.wipe(cm.db.memos)
+        cm.memos:Flush()
+        -- ReloadUI()
     else
         self:Print("no soup")
     end
@@ -204,7 +250,7 @@ function CalMemo:ZONE_CHANGED()
     local subzone = GetSubZoneText()
 
     if GetBindLocation() == subzone then
-        UIErrorsFrame:AddMessage(self.db.profile.message, 1, 1, 1)
+        UIErrorsFrame:AddMessage(cm.db.message, 1, 1, 1)
     else
         self:Print("You have changed zones!", GetZoneText(), subzone)
     end
