@@ -69,18 +69,19 @@ local function CleanTrainerTable(raw)
                     npc = info.npc,
                     name = info.name,
                     class = info.class,
-                    prof = info.prof or info.profession or info.skill,
+                    prof = info.prof,
+                    tier = info.tier,
+                    title = info.title,
                     side = info.side,
                     kind = info.kind,
                     x = x,
-                    y = y,
+                    y = y
                 })
             end
         end
     end
     return cleaned
 end
-
 
 local function GetTaskIcon(category)
     if category == "class" then
@@ -89,6 +90,103 @@ local function GetTaskIcon(category)
         end
     end
     return cm.icons[category] or cm.icons["default"]
+end
+
+local function FindClosestTrainer(category)
+    local mapID = C_Map.GetBestMapForUnit("player")
+    if not mapID or not category then return nil end
+
+    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
+    local px, py = 0.5, 0.5
+    if pos then
+        px, py = pos:GetXY()
+    end
+
+    local sideCode = (UnitFactionGroup("player") == "Alliance") and "A" or "H"
+    local candidates = {}
+
+    -- 1. Check class trainers (data.category == p.class, e.g. "WARRIOR")
+    local classList = cm.classTrainerDB[mapID]
+    if classList then
+        for _, entry in ipairs(classList) do
+            if entry.side == sideCode and not entry.kind and entry.class == category then
+                table.insert(candidates, entry)
+            end
+        end
+    end
+
+    -- 2. Check profession trainers (data.category == "ALCHEMY", "COOKING", etc.)
+    if #candidates == 0 then
+        local profList = cm.profTrainerDB[mapID]
+        if profList then
+            local maxTier = 0
+            for _, entry in ipairs(profList) do
+                if entry.side == sideCode and entry.prof == string.upper(category) then
+                    local t = entry.tier or 1
+                    if t > maxTier then maxTier = t end
+                end
+            end
+
+            for _, entry in ipairs(profList) do
+                if entry.side == sideCode and entry.prof == string.upper(category) and (entry.tier or 1) == maxTier then
+                    table.insert(candidates, entry)
+                end
+            end
+        end
+    end
+
+    -- 3. Pick the closest candidate by squared distance
+    local closest, bestDistSq = nil, math.huge
+    for _, entry in ipairs(candidates) do
+        local dx = entry.x - px
+        local dy = entry.y - py
+        local distSq = (dx * dx) + (dy * dy)
+        if distSq < bestDistSq then
+            bestDistSq = distSq
+            closest = entry
+        end
+    end
+
+    return closest, mapID
+end
+
+local function SetTrainerWaypoint(data)
+    local trainer, mapID = FindClosestTrainer(data.category)
+    if not trainer then
+        print("CalMemo: No matching trainer for " .. tostring(data.memo) .. " in this city.")
+        return
+    end
+
+    -- 1. Route to TomTom if installed
+    if TomTom then
+        TomTom:AddWaypoint(mapID, trainer.x, trainer.y, {
+            title = trainer.name .. (trainer.title and (" (" .. trainer.title .. ")") or ""),
+            persistent = false,
+            minimap = true,
+            world = true,
+        })
+        return
+    end
+
+    -- 2. Fallback to HereBeDragons-Pins-2.0 (Classic Era)
+    local HBDPins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
+    if HBDPins then
+        if not cm.trainerPin then
+            cm.trainerPin = CreateFrame("Frame", nil, UIParent)
+            cm.trainerPin:SetSize(24, 24)
+            cm.trainerPin.tex = cm.trainerPin:CreateTexture(nil, "OVERLAY")
+            cm.trainerPin.tex:SetAllPoints()
+        end
+
+        cm.trainerPin.tex:SetTexture(GetTaskIcon(data.category))
+        HBDPins:RemoveAllWorldMapIcons("CalMemo")
+        HBDPins:RemoveAllMinimapIcons("CalMemo")
+        HBDPins:AddWorldMapIconMap("CalMemo", cm.trainerPin, mapID, trainer.x, trainer.y)
+        HBDPins:AddMinimapIconMap("CalMemo", cm.trainerPin, mapID, trainer.x, trainer.y, true)
+        WorldMapFrame:Show()
+    else
+        print(string.format("CalMemo: %s is at %.1f, %.1f", trainer.name, trainer.x * 100, trainer.y * 100))
+    end
 end
 
 function CalMemo:GetMessage(info) return cm.db.message end
@@ -192,7 +290,7 @@ function CalMemo:OnInitialize()
         row.Text:SetText(data.memo)
 
         row:SetScript("OnClick",
-                      function() print("Clicked task:", data.memo) end)
+                      function() SetTrainerWaypoint(data) end)
     end)
 
     ScrollUtil.InitScrollBoxListWithScrollBar(cm.scrollBox, cm.scrollBar,
@@ -245,9 +343,7 @@ function CalMemo:OnZoneChanged()
     local mapID = C_Map.GetBestMapForUnit("player")
 
     if mapID and cm.profTrainerDB[mapID] then
-        if cm.memos and cm.memos:GetSize() > 0 then
-            cm.mainFrame:Show()
-        end
+        if cm.memos and cm.memos:GetSize() > 0 then cm.mainFrame:Show() end
     end
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
