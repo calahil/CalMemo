@@ -51,6 +51,36 @@ local defaults = {
     }
 }
 
+local function DecodeCoord(coord)
+    local x = math.floor(coord / 10000) / 10000
+    local y = (coord % 10000) / 10000
+    return x, y
+end
+
+local function CleanTrainerTable(raw)
+    local cleaned = {}
+    for mapID, nodes in pairs(raw) do
+        cleaned[mapID] = {}
+        for mapID, nodes in pairs(raw) do
+            cleaned[mapID] = {}
+            for coord, info in pairs(nodes) do
+                local x, y = DecodeCoord(coord)
+                table.insert(cleaned[mapID], {
+                    npc = info.npc,
+                    name = info.name,
+                    class = info.class,
+                    prof = info.prof or info.profession or info.skill,
+                    side = info.side,
+                    kind = info.kind,
+                    x = x,
+                    y = y,
+                })
+            end
+        end
+    end
+    return cleaned
+end
+
 function CalMemo:GetMessage(info) return cm.db.message end
 
 function CalMemo:SetMessage(info, value) cm.db.message = value end
@@ -66,6 +96,7 @@ function CalMemo:AddMemo(struct)
 end
 
 function CalMemo:OnInitialize()
+
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
     self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
@@ -83,6 +114,9 @@ function CalMemo:OnInitialize()
     self:RegisterChatCommand("cm", "SlashCommand")
 
     cm.db = self.db.profile
+
+    cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
+    cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
 
     --[[ Main Frame ]]
     cm.mainFrame = CreateFrame("Frame", cm.name, UIParent,
@@ -160,6 +194,7 @@ function CalMemo:OnInitialize()
 
     cm.scrollView:SetDataProvider(cm.memos)
     self:Print(cm.name, "Loaded!")
+    cm.mainFrame:Hide()
 end
 
 function CalMemo:OnEnable()
@@ -239,6 +274,7 @@ function CalMemo:OnEnable()
     self:RegisterEvent("ZONE_CHANGED", "OnZoneChanged")
     self:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
     self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
+    self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneChanged")
 end
 
 function CalMemo:OnDisable() end
@@ -262,6 +298,14 @@ function CalMemo:OnZoneChanged()
     local zone = GetZoneText()
     local subzone = GetSubZoneText()
     local bindLocation = GetBindLocation()
+
+    local mapID = C_Map.GetBestMapForUnit("player")
+
+    if mapID and cm.profTrainerDB[mapID] then
+        if cm.memos and cm.memos:GetSize() > 0 then
+            cm.mainFrame:Show()
+        end
+    end
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
     if bindLocation == subzone or (subzone == "" and bindLocation == zone) then

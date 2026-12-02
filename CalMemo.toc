@@ -20,4 +20,6 @@ Libs\AceConfig-3.0\AceConfig-3.0.xml
 
 main.lua
 vars.lua
+class_trainers.lua
+prof_trainers.lua
 blizzard.lua
