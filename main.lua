@@ -99,23 +99,23 @@ function CalMemo:OnInitialize()
 
     cm.mainFrame.TitleText:SetText(addonName)
 
-    local inset = cm.mainFrame.Inset or cm.mainFrame
+    local inset = cm.mainFrame
 
-    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 1)
-    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -3)
-    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -3, 3)
-    parchment:SetAtlas("QuestLog-main-background")
+    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
+    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
+    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -26, 3)
+    parchment:SetAtlas("QuestBG-Parchment")
 
     --[[ Scroll Box ]]
     cm.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
-    cm.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -6)
-    cm.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -24, 6)
+    cm.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -52)
+    cm.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
 
     --[[ Scroll Bar ]]
     cm.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
-    cm.scrollBar:SetPoint("TOPLEFT", cm.scrollBox, "TOPRIGHT", 4, 0)
-    cm.scrollBar:SetPoint("BOTTOMLEFT", cm.scrollBox, "BOTTOMRIGHT", 4, 0)
-    
+    cm.scrollBar:SetPoint("TOPLEFT", cm.scrollBox, "TOPRIGHT", -22, 26)
+    cm.scrollBar:SetPoint("BOTTOMLEFT", cm.scrollBox, "BOTTOMRIGHT", -22, 0)
+
     -- [[ Scroll View ]]
     cm.scrollView = CreateScrollBoxListLinearView()
     cm.scrollView:SetElementExtent(28)
@@ -178,6 +178,16 @@ function CalMemo:OnEnable()
     p.prof1 = profName1
     p.prof2 = profName2
 
+    cm.strings = {
+        ["Spellbook"] = "Go to the " .. UnitClass("player") .. " trainer",
+        ["Profession1"] = "Go to your " .. p.prof1 .. " trainer",
+        ["Profession2"] = "Go to your " .. p.prof2 .. " trainer",
+        ["Profession3"] = "Go to your Cooking trainer",
+        ["Profession4"] = "Go to your Fishing trainer",
+        ["Profession5"] = "Go to your First Aid trainer"
+
+    }
+
     cm.blizzUI = {
         ["spells"] = {
             {
@@ -226,7 +236,9 @@ function CalMemo:OnEnable()
     for k, v in pairs(cm.blizzUI) do
         for index, value in ipairs(v) do CalMemo:BlizzUI_Button(value) end
     end
-    self:RegisterEvent("ZONE_CHANGED")
+    self:RegisterEvent("ZONE_CHANGED", "OnZoneChanged")
+    self:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
+    self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
 end
 
 function CalMemo:OnDisable() end
@@ -246,12 +258,15 @@ function CalMemo:SlashCommand(msg)
     end
 end
 
-function CalMemo:ZONE_CHANGED()
+function CalMemo:OnZoneChanged()
+    local zone = GetZoneText()
     local subzone = GetSubZoneText()
+    local bindLocation = GetBindLocation()
 
-    if GetBindLocation() == subzone then
+    --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
+    if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
         UIErrorsFrame:AddMessage(cm.db.message, 1, 1, 1)
     else
-        self:Print("You have changed zones!", GetZoneText(), subzone)
+        self:Print("You have changed zones!", zone, subzone)
     end
 end
