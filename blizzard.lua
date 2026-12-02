@@ -35,6 +35,7 @@ function CalMemo:BlizzUI_Button(struct)
 
         btn:SetScript("OnClick", function()
             CalMemo:AddMemo(struct)
+            CalMemo:Yell("Task Added!")
         end)
 
         parent.CalMemoButton = btn
