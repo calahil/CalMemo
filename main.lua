@@ -97,13 +97,17 @@ local function CleanTrainerTable(raw)
     return cleaned
 end
 
-local function GetTaskIcon(category)
-    if category == "CLASS" then
+local function GetTaskIcon(struct)
+    if struct.category == "CLASS" then
         if cm.char.class then
             return cm.icons[cm.char.class] or cm.icons["CLASS"]
         end
     end
-    return cm.icons[category] or cm.icons["DEFAULT"]
+
+    if struct.subcategory == "CRAFT" then
+        return C_Item.GetItemIconByID(struct.itemID)
+    end
+    return cm.icons[struct.category] or cm.icons["DEFAULT"]
 end
 
 local function FindClosestTrainer(category)
@@ -165,8 +169,9 @@ end
 local function SetTrainerWaypoint(data)
     local trainer, mapID = FindClosestTrainer(data.category)
     if not trainer then
-        CalMemo:Yell("CalMemo: No matching trainer for " .. tostring(data.memo) ..
-                  " in this city.")
+        CalMemo:Yell(
+            "CalMemo: No matching trainer for " .. tostring(data.memo) ..
+                " in this city.")
         return
     end
 
@@ -197,7 +202,7 @@ local function SetTrainerWaypoint(data)
             cm.minimapPin.tex:SetAllPoints()
         end
 
-        local icon = GetTaskIcon(data.category)
+        local icon = GetTaskIcon(data)
         cm.worldPin.tex:SetTexture(icon)
         cm.minimapPin.tex:SetTexture(icon)
         cm.worldPin:Show()
@@ -212,7 +217,7 @@ local function SetTrainerWaypoint(data)
 
     end
     CalMemo:Yell(string.format("CalMemo: %s is at %.1f, %.1f", trainer.name,
-                        trainer.x * 100, trainer.y * 100))
+                               trainer.x * 100, trainer.y * 100))
 end
 
 local function GetTargetNpcID()
@@ -250,7 +255,7 @@ trainerWatcher:SetScript("OnEvent", function()
     if matchedCategory then
         for i = #cm.db.memos, 1, -1 do
             if cm.db.memos[i].category == matchedCategory then
-                CalMemo:Yell("Task: '" .. cm.db.memos[i].memo ..  "' is complete")
+                CalMemo:Yell("Task: '" .. cm.db.memos[i].memo .. "' is complete")
                 table.remove(cm.db.memos, i)
             end
         end
@@ -280,9 +285,16 @@ function CalMemo:AddMemo(struct)
             return
         end
     end
-    local data = {["memo"] = struct.memo, ["category"] = struct.category}
-    cm.db.memos[#cm.db.memos + 1] = data
-    cm.memos:Insert(data)
+    local new_struct = {
+            ["memo"] = struct.memo,
+            ["category"] = struct.category,
+            ["itemID"] = struct.itemID,
+            ["subcategory"] = struct.subcategory,
+            ["data"] = struct.data}
+
+    cm.db.memos[#cm.db.memos + 1] = new_struct
+    cm.memos:Insert(new_struct)
+    CalMemo:Yell("Task Added!")
 end
 
 function CalMemo:OnInitialize()
@@ -381,7 +393,8 @@ function CalMemo:OnInitialize()
             row.Icon:SetSize(22, 22)
             row.Icon:SetPoint("LEFT", 4, 0)
 
-            row.Text = row:CreateFontString(nil, "OVERLAY", "QuestFont")
+            row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            row.Text:SetWordWrap(true)
             row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
             row.Text:SetPoint("RIGHT", -4, 0)
             row.Text:SetJustifyH("LEFT")
@@ -396,7 +409,7 @@ function CalMemo:OnInitialize()
         end
 
         --[[ Bind task data and local icon ]]
-        local iconID = GetTaskIcon(data.category)
+        local iconID = GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
         row.Text:SetText(data.memo)
 
@@ -463,3 +476,4 @@ function CalMemo:OnZoneChanged()
         self:Print("You have changed zones!", zone, subzone)
     end
 end
+

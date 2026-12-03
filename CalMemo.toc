@@ -7,6 +7,7 @@
 ## SavedVariablesPerCharacter: CalMemoCharDB
 ## OptionalDeps: Ace3
 ## RequiredInterface: 16001
+## IconTexture: Interface\AddOns\CalMemo\Media\icon.tga
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml

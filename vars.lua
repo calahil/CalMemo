@@ -106,6 +106,15 @@ function CalMemo:LoadVars()
                 ["category"] = "FIRSTAID",
                 ["offset"] = {-7, -6}
             }
+        },
+        ["crafting"] = {
+            {
+                ["addon"] = "Blizzard_Professions",
+                ["frame"] = "ProfessionsFrame.CraftingPage.SchematicForm",
+                ["memo"] = cm.strings["Crafting"],
+                ["category"] = "DEFAULT",
+                ["offset"] = {-7, -6}
+            },
         }
     }
 
