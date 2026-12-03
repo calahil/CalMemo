@@ -44,8 +44,6 @@ local defaults = {
         minimap = {hide = false},
         player = {name = "", class = "", race = "", prof1 = "", prof2 = ""},
         memos = {},
-        tasks = {}
-
     }
 }
 
@@ -260,8 +258,8 @@ trainerWatcher:SetScript("OnEvent", function()
                 table.remove(cm.db.memos, i)
             end
         end
-        cm.memos:Flush()
-        cm.memos:InsertTable(cm.db.memos)
+        cm.mainFrame.db:Flush()
+        cm.mainFrame.db:InsertTable(cm.db.memos)
 
         if HBDPins then
             HBDPins:RemoveAllWorldMapIcons("CalMemo")
@@ -282,7 +280,7 @@ function CalMemo:AddMemo(struct)
     for i = #cm.db.memos, 1, -1 do
         if cm.db.memos[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
-                             "You already added this task.")
+                             "You already added this Memo.")
             return
         end
     end
@@ -294,8 +292,8 @@ function CalMemo:AddMemo(struct)
             ["data"] = struct.data}
 
     cm.db.memos[#cm.db.memos + 1] = new_struct
-    cm.memos:Insert(new_struct)
-    CalMemo:Yell("Task Added!")
+    cm.mainFrame.db:Insert(new_struct)
+    CalMemo:Yell("Memo Added!")
 end
 
 function CalMemo:OnInitialize()
@@ -321,8 +319,10 @@ function CalMemo:OnInitialize()
     cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
     cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
 
-    cm.mainFrame = CalMemo:Window(cm.name .. " City List", cm.db.memos, SetTrainerWaypoint)
-    cm.taskFrame = CalMemo:Window(cm.name .. " World List", cm.db.tasks, function() return end)
+    cm.mainFrame = CalMemo:Window(cm.name .. " City List", "main", SetTrainerWaypoint)
+    cm.taskFrame = CalMemo:Window(cm.name .. " World List", "task", function(data) return end)
+
+    cm.taskFrame:Show()
 
     local LDB = LibStub("LibDataBroker-1.1")
     local LDBIcon = LibStub("LibDBIcon-1.0")

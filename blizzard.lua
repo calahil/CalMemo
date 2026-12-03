@@ -142,17 +142,17 @@ local function SetupProfessionQueueControls()
                 ["itemID"] = r.itemID or 0,
                 ["total"] = totalNeeded,
                 ["qty"] = qty,
-                ["count"] = r.count
+                ["itemCount"] = r.count
             }
         end
 
-        local data = {
+        local memo = {
             ["memo"] = "" .. qty .. "x " .. details.recipeName .. " mats needed.",
             ["category"] = details.recipeName,
             ["itemID"] = details.itemID,
             ["subcategory"] = "CRAFT",
             ["data"] = mats}
-        
+        local task  = mats
         CalMemo:AddMemo(data)
     end)
 end

@@ -13,23 +13,47 @@ local function OnButtonEnter(self)
     GameTooltip:Show()
 end
 
-local function OnButtonLeave(self)
-    GameTooltip:Hide()
+local function OnButtonLeave(self) GameTooltip:Hide() end
+
+local function BuildCraftTree(characterData)
+    local dataProvider = CreateTreeDataProvider()
+
+    if not characterData then
+        return dataProvider
+    end
+
+    for _, entry in ipairs(characterData) do
+        -- Filter: only include "CRAFT" entries
+        if entry.subcategory == "CRAFT" then
+            -- Tag it so the row initializer knows this is a top-level item
+            entry.isParent = true
+
+            -- Insert the base-level node
+            local parentNode = dataProvider:Insert(entry)
+
+            -- If this memo has required materials in entry.data, add them as children
+            if entry.data then
+                for _, mat in ipairs(entry.data) do
+                    parentNode:Insert(mat)
+                end
+            end
+        end
+    end
+
+    return dataProvider
 end
 
-function CalMemo:Window(name, db, callback)
---[[ Main Frame ]]
-    local f = CreateFrame("Frame", name, UIParent,
-                               "BasicFrameTemplateWithInset")
+function CalMemo:Window(name, type, callback)
+    --[[ Main Frame ]]
+    local f =
+        CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(340, 440)
     f:SetPoint("TOPLEFT")
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart",
-                           function(self, button) self:StartMoving() end)
-    f:SetScript("OnDragStop",
-                           function(self) self:StopMovingOrSizing() end)
+    f:SetScript("OnDragStart", function(self, button) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 
     f.TitleText:SetText(name)
 
@@ -41,7 +65,7 @@ function CalMemo:Window(name, db, callback)
     parchment:SetAtlas("QuestBG-Parchment")
 
     --[[ Scroll Box ]]
-    f.scrollBox= CreateFrame("Frame", nil, inset, "WowScrollBoxList")
+    f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
     f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -52)
     f.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
 
@@ -51,54 +75,119 @@ function CalMemo:Window(name, db, callback)
     f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
 
     -- [[ Scroll View ]]
-    f.scrollView = CreateScrollBoxListLinearView()
-    f.scrollView:SetElementExtent(28)
-    f.scrollView:SetElementInitializer("Button", function(row, data)
-        row:SetHeight(28)
+    if type == "main" then
+        f.scrollView = CreateScrollBoxListLinearView()
+        f.scrollView:SetElementExtent(28)
+        f.scrollView:SetElementInitializer("Button", function(row, data)
+            row:SetHeight(28)
 
-        --[[ Create row widgets once when recycled ]]
-        if not row.Initialized then
-            row.Icon = row:CreateTexture(nil, "ARTWORK")
-            row.Icon:SetSize(22, 22)
-            row.Icon:SetPoint("LEFT", 10, 0)
+            --[[ Create row widgets once when recycled ]]
+            if not row.Initialized then
+                row.Icon = row:CreateTexture(nil, "ARTWORK")
+                row.Icon:SetSize(22, 22)
+                row.Icon:SetPoint("LEFT", 10, 0)
 
-            row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontBlackMedium")
-            row.Text:SetWordWrap(true)
-            row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
-            row.Text:SetPoint("RIGHT", -34, 0)
-            row.Text:SetJustifyH("LEFT")
+                row.Text = row:CreateFontString(nil, "OVERLAY",
+                                                "GameFontBlackMedium")
+                row.Text:SetWordWrap(true)
+                row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
+                row.Text:SetPoint("RIGHT", -34, 0)
+                row.Text:SetJustifyH("LEFT")
 
-            row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
-            row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
-            row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT", 0, 0)
-            row.Highlight:SetTexture(
-                "Interface\\QuestFrame\\UI-QuestTitleHighlight")
-            row.Highlight:SetBlendMode("ADD")
+                row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
+                row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
+                row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT",
+                                       0, 0)
+                row.Highlight:SetTexture(
+                    "Interface\\QuestFrame\\UI-QuestTitleHighlight")
+                row.Highlight:SetBlendMode("ADD")
 
-            row.Initialized = true
-        end
+                row.Initialized = true
+            end
 
-        --[[ Bind task data and local icon ]]
-        local iconID = CalMemo:GetTaskIcon(data)
-        row.Icon:SetTexture(iconID)
-        row.Text:SetText(data.memo)
+            --[[ Bind task data and local icon ]]
+            local iconID = CalMemo:GetTaskIcon(data)
+            row.Icon:SetTexture(iconID)
+            row.Text:SetText(data.memo)
 
-        row.tooltipTitle = cm.name
-        row.tooltipText = data.memo
-        row:SetScript("OnEnter", OnButtonEnter)
-        row:SetScript("OnLeave", OnButtonLeave)
-        row:SetScript("OnClick", callback(data))
-    end)
+            row.tooltipTitle = cm.name
+            row.tooltipText = data.memo
+            row:SetScript("OnEnter", OnButtonEnter)
+            row:SetScript("OnLeave", OnButtonLeave)
+            row:SetScript("OnClick", callback(data))
+        end)
+        ScrollUtil.InitScrollBoxListWithScrollBar(f.scrollBox, f.scrollBar,
+                                                  f.scrollView)
 
-    ScrollUtil.InitScrollBoxListWithScrollBar(f.scrollBox, f.scrollBar,
-                                              f.scrollView)
+        f.db = CreateDataProvider()
 
-    f.db = CreateDataProvider()
+        if #cm.db.memos > 0 then f.db:InsertTable(cm.db.memos) end
+        f.scrollView:SetDataProvider(f.db)
+        f:Hide()
 
-    if #db > 0 then f.db:InsertTable(db) end
+    elseif type == "task" then
+        f.scrollView = CreateScrollBoxListTreeListView(20)
+        f.scrollView:SetElementExtent(28)
+        f.scrollView:SetElementInitializer("Button", function(row, node)
+            local data = node:GetData()
+            row:SetHeight(28)
 
-    f.scrollView:SetDataProvider(f.db)
-    f:Hide()
+            --[[ Create row widgets once when recycled ]]
+            if not row.Initialized then
+                row.Icon = row:CreateTexture(nil, "ARTWORK")
+                row.Icon:SetSize(22, 22)
+                row.Icon:SetPoint("LEFT", 10, 0)
+
+                row.Text = row:CreateFontString(nil, "OVERLAY",
+                                                "GameFontBlackMedium")
+                row.Text:SetWordWrap(true)
+                row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
+                row.Text:SetPoint("RIGHT", -34, 0)
+                row.Text:SetJustifyH("LEFT")
+
+                row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
+                row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
+                row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT",
+                                       0, 0)
+                row.Highlight:SetTexture(
+                    "Interface\\QuestFrame\\UI-QuestTitleHighlight")
+                row.Highlight:SetBlendMode("ADD")
+
+                row.Initialized = true
+            end
+
+            local indent = node:GetDepth() * 16
+            row.Icon:ClearAllPoints()
+            row.Icon:SetPoint("LEFT", 10 + indent, 0)
+
+            --[[ Bind task data and local icon ]]
+            local iconID = CalMemo:GetTaskIcon(data)
+            row.Icon:SetTexture(iconID)
+            if data.isParent then
+                row.Text:SetText(data.category)
+            else
+                row.Text:SetText(string.format("%dx %s", data.total, data.name))
+            end
+
+            row.tooltipTitle = cm.name
+            row.tooltipText = data.memo
+            row:SetScript("OnEnter", OnButtonEnter)
+            row:SetScript("OnLeave", OnButtonLeave)
+            row:SetScript("OnClick", function()
+                -- Toggle collapse/expand if this base row has children
+                if node:HasChildren() then
+                    node:SetCollapsed(not node:IsCollapsed())
+                end
+                if callback then callback(data) end
+            end)
+        end)
+        ScrollUtil.InitScrollBoxListWithScrollBar(f.scrollBox, f.scrollBar,
+                                                  f.scrollView)
+        local treeProvider = BuildCraftTree(cm.db.memos)
+        
+        f.scrollView:SetDataProvider(treeProvider)
+
+    end
 
     return f
 end
