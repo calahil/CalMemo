@@ -285,15 +285,9 @@ function CalMemo:AddMemo(struct)
             return
         end
     end
-    local new_struct = {
-            ["memo"] = struct.memo,
-            ["category"] = struct.category,
-            ["itemID"] = struct.itemID,
-            ["subcategory"] = struct.subcategory,
-            ["data"] = struct.data}
 
-    cm.db.memos[#cm.db.memos + 1] = new_struct
-    cm.mainFrame.db:Insert(new_struct)
+    cm.db.memos[#cm.db.memos + 1] = struct
+    cm.mainFrame.db:Insert(struct)
     CalMemo:Yell("Memo Added!")
 end
 
@@ -320,8 +314,10 @@ function CalMemo:OnInitialize()
     cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
     cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
 
-    cm.mainFrame = CalMemo:Window(cm.name .. " City List", "main", SetTrainerWaypoint)
-    cm.taskFrame = CalMemo:Window(cm.name .. " World List", "task", function(data) return end)
+    cm.mainFrame = CalMemo:Window(cm.name .. " City List", "main",
+                                  SetTrainerWaypoint)
+    cm.taskFrame = CalMemo:Window(cm.name .. " World List", "task",
+                                  function(data) return end)
 
     cm.taskFrame:Show()
 
@@ -354,7 +350,7 @@ function CalMemo:OnInitialize()
     })
 
     LDBIcon:Register("CalMemo", calMemoLDB, cm.db.minimap)
-   
+
     self:Print(cm.name, "Loaded!")
 end
 
@@ -369,6 +365,9 @@ function CalMemo:OnEnable()
     self:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
     self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
     self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneChanged")
+    self:RegisterEvent("BAG_UPDATE_DELAYED", "RefreshVisibleTreeNodes")
+    self:RegisterEvent("BANKFRAME_OPENED", "RefreshVisibleTreeNodes")
+    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "RefreshVisibleTreeNodes")
 end
 
 function CalMemo:OnDisable() end

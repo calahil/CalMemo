@@ -154,6 +154,7 @@ local function SetupProfessionQueueControls()
             ["ready"] = false,
             ["data"] = mats}
         CalMemo:AddMemo(memo)
+        CalMemo:RefreshVisibleTreeNodes()
     end)
 end
 
@@ -194,18 +195,16 @@ function CalMemo:BlizzUI_Button(struct)
         btn:SetFrameStrata("HIGH")
 
         btn:SetScript("OnClick", function()
-            CalMemo:AddMemo(struct)
-            -- Debug Code below
-            local details = GetSelectedRecipeDetails()
-            if details then
-                print("Recipe:", details.recipeName)
-                print("RecipeID:", details.recipeID)
-                for _, r in ipairs(details.reagents) do
-                    print(string.format("  %dx %s (ID: %d)", r.count, r.name,
-                                        r.itemID or 0))
-                end
-            end
 
+            local memo = {
+            ["memo"] = struct.memo,
+            ["category"] = struct.category,
+            ["itemID"] = struct.itemID or 0,
+            ["subcategory"] = "ERRAND",
+            ["ready"] = false,
+            ["data"] = struct.data}
+
+            CalMemo:AddMemo(memo)
         end)
 
         parent.CalMemoButton = btn

@@ -44,6 +44,83 @@ local function BuildCraftTree(characterData)
     return dataProvider
 end
 
+local function CraftItem(data) return end
+
+local function InitTreeNode(row, node)
+    local data = node:GetData()
+    row:SetHeight(28)
+
+    --[[ Create row widgets once when recycled ]]
+    if not row.Initialized then
+        row.Btn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        row.Btn:SetSize(22, 22)
+        row.Btn:SetPoint("LEFT", 10, 0)
+        row.Btn:SetText("-")
+
+        row.Icon = row:CreateTexture(nil, "ARTWORK")
+        row.Icon:SetSize(22, 22)
+        row.Icon:SetPoint("LEFT", row.Btn, "RIGHT", 8, 0)
+
+        row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontBlackMedium")
+        row.Text:SetWordWrap(true)
+        row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
+        row.Text:SetPoint("RIGHT", -34, 0)
+        row.Text:SetJustifyH("LEFT")
+
+        row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
+        row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
+        row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT", 0, 0)
+        row.Highlight:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        row.Highlight:SetBlendMode("ADD")
+
+        row.Initialized = true
+    end
+
+    --[[ Bind task data and local icon ]]
+    local iconID = CalMemo:GetTaskIcon(data)
+    row.Icon:SetTexture(iconID)
+    if data.isParent then
+        row.Text:SetText(data.category)
+        row.Btn:SetScript("OnClick", function()
+            node:ToggleCollapsed()
+
+            if node:IsCollapsed() then
+                row.Btn:SetText("+")
+            else
+                row.Btn:SetText("-")
+            end
+        end)
+    else
+        local indent = node:GetDepth() * 16
+        row.Icon:ClearAllPoints()
+        row.Btn:SetWidth(0)
+        row.Icon:SetPoint("LEFT", 0 + indent, 0)
+        row.Text:SetText(string.format("%d/%dx %s", data.collected, data.total,
+                                       data.name))
+
+        if data.collected > data.total then
+            row.Text:SetTextColor(GREEN_FONT_COLOR:GetRGBA())
+        else
+            row.Text:SetTextColor(RED_FONT_COLOR:GetRGBA())
+        end
+    end
+
+    row.tooltipTitle = cm.name
+    row.tooltipText = {
+        data.memo, " ", "|cffeda55fLeft-Click|r to craft item(s)."
+    }
+    row:SetScript("OnEnter", OnButtonEnter)
+    row:SetScript("OnLeave", OnButtonLeave)
+    row:SetScript("OnClick", CraftItem)
+end
+
+function CalMemo:RefreshVisibleTreeNodes()
+    if not cm.taskFrame.scrollView then return end
+    cm.taskFrame.scrollView:ForEachFrame(function(row, node)
+        InitTreeNode(row, node)
+    end)
+end
+
 function CalMemo:Window(name, type, callback)
     --[[ Main Frame ]]
     local f =
@@ -129,77 +206,13 @@ function CalMemo:Window(name, type, callback)
     elseif type == "task" then
         f.scrollView = CreateScrollBoxListTreeListView(20)
         f.scrollView:SetElementExtent(28)
-        f.scrollView:SetElementInitializer("Button", function(row, node)
-            local data = node:GetData()
-            row:SetHeight(28)
 
-            --[[ Create row widgets once when recycled ]]
-            if not row.Initialized then
-                row.Btn = CreateFrame("Button", nil, row,
-                                      "UIPanelButtonTemplate")
-                row.Btn:SetSize(22, 22)
-                row.Btn:SetPoint("LEFT", 10, 0)
-                row.Btn:SetText("-")
+        f.scrollView:SetElementInitializer("Button", InitTreeNode)
 
-                row.Icon = row:CreateTexture(nil, "ARTWORK")
-                row.Icon:SetSize(22, 22)
-                row.Icon:SetPoint("LEFT", row.Btn, "RIGHT", 8, 0)
-
-                row.Text = row:CreateFontString(nil, "OVERLAY",
-                                                "GameFontBlackMedium")
-                row.Text:SetWordWrap(true)
-                row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
-                row.Text:SetPoint("RIGHT", -34, 0)
-                row.Text:SetJustifyH("LEFT")
-
-                row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
-                row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
-                row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT",
-                                       0, 0)
-                row.Highlight:SetTexture(
-                    "Interface\\QuestFrame\\UI-QuestTitleHighlight")
-                row.Highlight:SetBlendMode("ADD")
-
-                row.Initialized = true
-            end
-
-            --[[ Bind task data and local icon ]]
-            local iconID = CalMemo:GetTaskIcon(data)
-            row.Icon:SetTexture(iconID)
-            if data.isParent then
-                row.Text:SetText(data.category)
-                row.Btn:SetScript("OnClick", function()
-                    node:ToggleCollapsed()
-
-                    if node:IsCollapsed() then
-                        row.Btn:SetText("+")
-                    else
-                        row.Btn:SetText("-")
-                    end
-                end)
-            else
-                local indent = node:GetDepth() * 16
-                row.Icon:ClearAllPoints()
-                row.Btn:SetWidth(0)
-                row.Icon:SetPoint("LEFT", 0 + indent, 0)
-                row.Text:SetText(string.format("%dx %s", data.total, data.name))
-            end
-
-            row.tooltipTitle = cm.name
-            row.tooltipText = {
-                data.memo, " ", "|cffeda55fLeft-Click|r to craft item(s)."
-            }
-            row:SetScript("OnEnter", OnButtonEnter)
-            row:SetScript("OnLeave", OnButtonLeave)
-            row:SetScript("OnClick",
-                          function()
-                if callback then callback(data) end
-            end)
-        end)
         ScrollUtil.InitScrollBoxListWithScrollBar(f.scrollBox, f.scrollBar,
                                                   f.scrollView)
         local treeProvider = BuildCraftTree(cm.db.memos)
-        
+
         f.scrollView:SetDataProvider(treeProvider)
     end
 
