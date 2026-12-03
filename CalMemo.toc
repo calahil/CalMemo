@@ -24,7 +24,7 @@ Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\lib.xml
 
 main.lua
+system.lua
 vars.lua
-class_trainers.lua
-prof_trainers.lua
+trainers.lua
 blizzard.lua

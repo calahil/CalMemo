@@ -43,7 +43,8 @@ local defaults = {
         showOnScreen = true,
         minimap = {hide = false},
         player = {name = "", class = "", race = "", prof1 = "", prof2 = ""},
-        memos = {}
+        memos = {},
+        tasks = {}
 
     }
 }
@@ -97,7 +98,7 @@ local function CleanTrainerTable(raw)
     return cleaned
 end
 
-local function GetTaskIcon(struct)
+function CalMemo:GetTaskIcon(struct)
     if struct.category == "CLASS" then
         if cm.char.class then
             return cm.icons[cm.char.class] or cm.icons["CLASS"]
@@ -202,7 +203,7 @@ local function SetTrainerWaypoint(data)
             cm.minimapPin.tex:SetAllPoints()
         end
 
-        local icon = GetTaskIcon(data)
+        local icon = CalMemo:GetTaskIcon(data)
         cm.worldPin.tex:SetTexture(icon)
         cm.minimapPin.tex:SetTexture(icon)
         cm.worldPin:Show()
@@ -320,6 +321,9 @@ function CalMemo:OnInitialize()
     cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
     cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
 
+    cm.mainFrame = CalMemo:Window(cm.name .. " City List", cm.db.memos, SetTrainerWaypoint)
+    cm.taskFrame = CalMemo:Window(cm.name .. " World List", cm.db.tasks, function() return end)
+
     local LDB = LibStub("LibDataBroker-1.1")
     local LDBIcon = LibStub("LibDBIcon-1.0")
 
@@ -340,6 +344,7 @@ function CalMemo:OnInitialize()
         end,
         OnTooltipShow = function(tooltip)
             tooltip:AddLine("CalMemo")
+            tooltip:AddLine(" ")
             tooltip:AddLine("|cffeda55fLeft-Click|r to toggle memo window.", 1,
                             1, 1)
             tooltip:AddLine("|cffeda55fRight-Click|r to open addon settings.",
@@ -350,7 +355,8 @@ function CalMemo:OnInitialize()
     LDBIcon:Register("CalMemo", calMemoLDB, cm.db.minimap)
 
     --[[ Main Frame ]]
-    cm.mainFrame = CreateFrame("Frame", cm.name, UIParent,
+    
+    --[[ cm.mainFrame = CreateFrame("Frame", cm.name, UIParent,
                                "BasicFrameTemplateWithInset")
     cm.mainFrame:SetSize(340, 440)
     cm.mainFrame:SetPoint("TOPLEFT")
@@ -368,39 +374,40 @@ function CalMemo:OnInitialize()
 
     local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
     parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
-    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -26, 3)
+    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -30, 3)
     parchment:SetAtlas("QuestBG-Parchment")
 
-    --[[ Scroll Box ]]
+    -- Scroll Box
     cm.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
     cm.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -52)
     cm.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
 
-    --[[ Scroll Bar ]]
+    -- Scroll Bar
     cm.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
     cm.scrollBar:SetPoint("TOPLEFT", cm.scrollBox, "TOPRIGHT", -22, 26)
     cm.scrollBar:SetPoint("BOTTOMLEFT", cm.scrollBox, "BOTTOMRIGHT", -22, 0)
 
-    -- [[ Scroll View ]]
+    -- Scroll View
     cm.scrollView = CreateScrollBoxListLinearView()
     cm.scrollView:SetElementExtent(28)
     cm.scrollView:SetElementInitializer("Button", function(row, data)
         row:SetHeight(28)
 
-        --[[ Create row widgets once when recycled ]]
+        -- Create row widgets once when recycled
         if not row.Initialized then
             row.Icon = row:CreateTexture(nil, "ARTWORK")
             row.Icon:SetSize(22, 22)
-            row.Icon:SetPoint("LEFT", 4, 0)
+            row.Icon:SetPoint("LEFT", 10, 0)
 
-            row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontBlackMedium")
             row.Text:SetWordWrap(true)
             row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
-            row.Text:SetPoint("RIGHT", -4, 0)
+            row.Text:SetPoint("RIGHT", -34, 0)
             row.Text:SetJustifyH("LEFT")
 
             row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
-            row.Highlight:SetAllPoints()
+            row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
+            row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT", 0, 0)
             row.Highlight:SetTexture(
                 "Interface\\QuestFrame\\UI-QuestTitleHighlight")
             row.Highlight:SetBlendMode("ADD")
@@ -408,14 +415,18 @@ function CalMemo:OnInitialize()
             row.Initialized = true
         end
 
-        --[[ Bind task data and local icon ]]
-        local iconID = GetTaskIcon(data)
+        -- Bind task data and local icon
+        local iconID = CalMemo:GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
         row.Text:SetText(data.memo)
 
+        row.tooltipTitle = cm.name
+        row.tooltipText = data.memo
+        row:SetScript("OnEnter", OnButtonEnter)
+        row:SetScript("OnLeave", OnButtonLeave)
         row:SetScript("OnClick", function() SetTrainerWaypoint(data) end)
     end)
-
+    
     ScrollUtil.InitScrollBoxListWithScrollBar(cm.scrollBox, cm.scrollBar,
                                               cm.scrollView)
 
@@ -423,9 +434,9 @@ function CalMemo:OnInitialize()
 
     if #cm.db.memos > 0 then cm.memos:InsertTable(cm.db.memos) end
 
-    cm.scrollView:SetDataProvider(cm.memos)
+    cm.scrollView:SetDataProvider(cm.memos) ]]
     self:Print(cm.name, "Loaded!")
-    cm.mainFrame:Hide()
+    --cm.mainFrame:Hide()
 end
 
 function CalMemo:OnEnable()
