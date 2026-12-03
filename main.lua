@@ -44,6 +44,7 @@ local defaults = {
         minimap = {hide = false},
         player = {name = "", class = "", race = "", prof1 = "", prof2 = ""},
         memos = {},
+        farmingMats = {}
     }
 }
 
@@ -103,7 +104,7 @@ function CalMemo:GetTaskIcon(struct)
         end
     end
 
-    if struct.subcategory == "CRAFT" then
+    if struct.subcategory == "CRAFT" or struct.itemID then
         return C_Item.GetItemIconByID(struct.itemID)
     end
     return cm.icons[struct.category] or cm.icons["DEFAULT"]
@@ -353,90 +354,8 @@ function CalMemo:OnInitialize()
     })
 
     LDBIcon:Register("CalMemo", calMemoLDB, cm.db.minimap)
-
-    --[[ Main Frame ]]
-    
-    --[[ cm.mainFrame = CreateFrame("Frame", cm.name, UIParent,
-                               "BasicFrameTemplateWithInset")
-    cm.mainFrame:SetSize(340, 440)
-    cm.mainFrame:SetPoint("TOPLEFT")
-    cm.mainFrame:SetMovable(true)
-    cm.mainFrame:EnableMouse(true)
-    cm.mainFrame:RegisterForDrag("LeftButton")
-    cm.mainFrame:SetScript("OnDragStart",
-                           function(self, button) self:StartMoving() end)
-    cm.mainFrame:SetScript("OnDragStop",
-                           function(self) self:StopMovingOrSizing() end)
-
-    cm.mainFrame.TitleText:SetText(addonName)
-
-    local inset = cm.mainFrame
-
-    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
-    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
-    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -30, 3)
-    parchment:SetAtlas("QuestBG-Parchment")
-
-    -- Scroll Box
-    cm.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
-    cm.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -52)
-    cm.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
-
-    -- Scroll Bar
-    cm.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
-    cm.scrollBar:SetPoint("TOPLEFT", cm.scrollBox, "TOPRIGHT", -22, 26)
-    cm.scrollBar:SetPoint("BOTTOMLEFT", cm.scrollBox, "BOTTOMRIGHT", -22, 0)
-
-    -- Scroll View
-    cm.scrollView = CreateScrollBoxListLinearView()
-    cm.scrollView:SetElementExtent(28)
-    cm.scrollView:SetElementInitializer("Button", function(row, data)
-        row:SetHeight(28)
-
-        -- Create row widgets once when recycled
-        if not row.Initialized then
-            row.Icon = row:CreateTexture(nil, "ARTWORK")
-            row.Icon:SetSize(22, 22)
-            row.Icon:SetPoint("LEFT", 10, 0)
-
-            row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontBlackMedium")
-            row.Text:SetWordWrap(true)
-            row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
-            row.Text:SetPoint("RIGHT", -34, 0)
-            row.Text:SetJustifyH("LEFT")
-
-            row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
-            row.Highlight:SetPoint("TOPLEFT", row.Text, "TOPLEFT", 0, 0)
-            row.Highlight:SetPoint("BOTTOMRIGHT", row.Text, "BOTTOMRIGHT", 0, 0)
-            row.Highlight:SetTexture(
-                "Interface\\QuestFrame\\UI-QuestTitleHighlight")
-            row.Highlight:SetBlendMode("ADD")
-
-            row.Initialized = true
-        end
-
-        -- Bind task data and local icon
-        local iconID = CalMemo:GetTaskIcon(data)
-        row.Icon:SetTexture(iconID)
-        row.Text:SetText(data.memo)
-
-        row.tooltipTitle = cm.name
-        row.tooltipText = data.memo
-        row:SetScript("OnEnter", OnButtonEnter)
-        row:SetScript("OnLeave", OnButtonLeave)
-        row:SetScript("OnClick", function() SetTrainerWaypoint(data) end)
-    end)
-    
-    ScrollUtil.InitScrollBoxListWithScrollBar(cm.scrollBox, cm.scrollBar,
-                                              cm.scrollView)
-
-    cm.memos = CreateDataProvider()
-
-    if #cm.db.memos > 0 then cm.memos:InsertTable(cm.db.memos) end
-
-    cm.scrollView:SetDataProvider(cm.memos) ]]
+   
     self:Print(cm.name, "Loaded!")
-    --cm.mainFrame:Hide()
 end
 
 function CalMemo:OnEnable()

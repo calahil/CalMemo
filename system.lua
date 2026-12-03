@@ -6,8 +6,11 @@ local function OnButtonEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(self.tooltipTitle, 1, 0.82, 0)
 
-    if self.tooltipText then
-        GameTooltip:AddLine(self.tooltipText, 1, 1, 1, true)
+    if #self.tooltipText > 0 then
+        for i, k in ipairs(self.tooltipText) do
+            GameTooltip:AddLine(self.tooltipText[i], 1, 1, 1, true)
+        end
+
     end
 
     GameTooltip:Show()
@@ -18,9 +21,7 @@ local function OnButtonLeave(self) GameTooltip:Hide() end
 local function BuildCraftTree(characterData)
     local dataProvider = CreateTreeDataProvider()
 
-    if not characterData then
-        return dataProvider
-    end
+    if not characterData then return dataProvider end
 
     for _, entry in ipairs(characterData) do
         -- Filter: only include "CRAFT" entries
@@ -66,7 +67,7 @@ function CalMemo:Window(name, type, callback)
 
     --[[ Scroll Box ]]
     f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
-    f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 6, -52)
+    f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, -52)
     f.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
 
     --[[ Scroll Bar ]]
@@ -111,7 +112,7 @@ function CalMemo:Window(name, type, callback)
             row.Text:SetText(data.memo)
 
             row.tooltipTitle = cm.name
-            row.tooltipText = data.memo
+            row.tooltipText = {data.memo}
             row:SetScript("OnEnter", OnButtonEnter)
             row:SetScript("OnLeave", OnButtonLeave)
             row:SetScript("OnClick", callback(data))
@@ -134,9 +135,15 @@ function CalMemo:Window(name, type, callback)
 
             --[[ Create row widgets once when recycled ]]
             if not row.Initialized then
+                row.Btn = CreateFrame("Button", nil, row,
+                                      "UIPanelButtonTemplate")
+                row.Btn:SetSize(22, 22)
+                row.Btn:SetPoint("LEFT", 10, 0)
+                row.Btn:SetText("-")
+
                 row.Icon = row:CreateTexture(nil, "ARTWORK")
                 row.Icon:SetSize(22, 22)
-                row.Icon:SetPoint("LEFT", 10, 0)
+                row.Icon:SetPoint("LEFT", row.Btn, "RIGHT", 8, 0)
 
                 row.Text = row:CreateFontString(nil, "OVERLAY",
                                                 "GameFontBlackMedium")
@@ -156,28 +163,36 @@ function CalMemo:Window(name, type, callback)
                 row.Initialized = true
             end
 
-            local indent = node:GetDepth() * 16
-            row.Icon:ClearAllPoints()
-            row.Icon:SetPoint("LEFT", 10 + indent, 0)
-
             --[[ Bind task data and local icon ]]
             local iconID = CalMemo:GetTaskIcon(data)
             row.Icon:SetTexture(iconID)
             if data.isParent then
                 row.Text:SetText(data.category)
+                row.Btn:SetScript("OnClick", function()
+                    node:ToggleCollapsed()
+
+                    if node:IsCollapsed() then
+                        row.Btn:SetText("+")
+                    else
+                        row.Btn:SetText("-")
+                    end
+                end)
             else
+                local indent = node:GetDepth() * 16
+                row.Icon:ClearAllPoints()
+                row.Btn:SetWidth(0)
+                row.Icon:SetPoint("LEFT", 0 + indent, 0)
                 row.Text:SetText(string.format("%dx %s", data.total, data.name))
             end
 
             row.tooltipTitle = cm.name
-            row.tooltipText = data.memo
+            row.tooltipText = {
+                data.memo, " ", "|cffeda55fLeft-Click|r to craft item(s)."
+            }
             row:SetScript("OnEnter", OnButtonEnter)
             row:SetScript("OnLeave", OnButtonLeave)
-            row:SetScript("OnClick", function()
-                -- Toggle collapse/expand if this base row has children
-                if node:HasChildren() then
-                    node:SetCollapsed(not node:IsCollapsed())
-                end
+            row:SetScript("OnClick",
+                          function()
                 if callback then callback(data) end
             end)
         end)
@@ -186,7 +201,6 @@ function CalMemo:Window(name, type, callback)
         local treeProvider = BuildCraftTree(cm.db.memos)
         
         f.scrollView:SetDataProvider(treeProvider)
-
     end
 
     return f

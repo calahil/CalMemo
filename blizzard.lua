@@ -141,19 +141,19 @@ local function SetupProfessionQueueControls()
                 ["name"] = r.name,
                 ["itemID"] = r.itemID or 0,
                 ["total"] = totalNeeded,
-                ["qty"] = qty,
-                ["itemCount"] = r.count
+                ["craftQty"] = qty,
+                ["unitsPerRecipe"] = r.count,
+                ["collected"] = C_Item.GetItemCount(r.itemID, true, false, true)
             }
         end
-
         local memo = {
-            ["memo"] = "" .. qty .. "x " .. details.recipeName .. " mats needed.",
+            ["memo"] = "" .. qty .. "x " .. details.recipeName,
             ["category"] = details.recipeName,
             ["itemID"] = details.itemID,
             ["subcategory"] = "CRAFT",
+            ["ready"] = false,
             ["data"] = mats}
-        local task  = mats
-        CalMemo:AddMemo(data)
+        CalMemo:AddMemo(memo)
     end)
 end
 
@@ -195,6 +195,7 @@ function CalMemo:BlizzUI_Button(struct)
 
         btn:SetScript("OnClick", function()
             CalMemo:AddMemo(struct)
+            -- Debug Code below
             local details = GetSelectedRecipeDetails()
             if details then
                 print("Recipe:", details.recipeName)
