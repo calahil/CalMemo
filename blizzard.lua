@@ -146,15 +146,14 @@ local function SetupProfessionQueueControls()
                 ["collected"] = C_Item.GetItemCount(r.itemID, true, false, true)
             }
         end
-        local memo = {
+        local task = {
             ["memo"] = "" .. qty .. "x " .. details.recipeName,
             ["category"] = details.recipeName,
             ["itemID"] = details.itemID,
             ["subcategory"] = "CRAFT",
             ["ready"] = false,
             ["data"] = mats}
-        CalMemo:AddMemo(memo)
-        CalMemo:RefreshVisibleTreeNodes()
+        CalMemo:AddTask(task)
     end)
 end
 

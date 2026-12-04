@@ -44,7 +44,7 @@ local defaults = {
         minimap = {hide = false},
         player = {name = "", class = "", race = "", prof1 = "", prof2 = ""},
         memos = {},
-        farmingMats = {}
+        tasks = {}
     }
 }
 
@@ -289,6 +289,20 @@ function CalMemo:AddMemo(struct)
     cm.db.memos[#cm.db.memos + 1] = struct
     cm.mainFrame.db:Insert(struct)
     CalMemo:Yell("Memo Added!")
+end
+
+function CalMemo:AddTask(struct)
+    for i = #cm.db.tasks, 1, -1 do
+        if cm.db.tasks[i].category == struct.category then
+            StaticPopup_Show("CALMEMO_INFO_DIALOG",
+                             "You already added this Task.")
+            return
+        end
+    end
+
+    cm.db.tasks[#cm.db.tasks + 1] = struct
+    cm.taskFrame.db:Insert(struct)
+    CalMemo:Yell("Task Added!")
 end
 
 function CalMemo:OnInitialize()

@@ -114,13 +114,6 @@ local function InitTreeNode(row, node)
     row:SetScript("OnClick", CraftItem)
 end
 
-function CalMemo:RefreshVisibleTreeNodes()
-    if not cm.taskFrame.scrollView then return end
-    cm.taskFrame.scrollView:ForEachFrame(function(row, node)
-        InitTreeNode(row, node)
-    end)
-end
-
 function CalMemo:Window(name, type, callback)
     --[[ Main Frame ]]
     local f =
@@ -211,8 +204,8 @@ function CalMemo:Window(name, type, callback)
 
         ScrollUtil.InitScrollBoxListWithScrollBar(f.scrollBox, f.scrollBar,
                                                   f.scrollView)
-        local treeProvider = BuildCraftTree(cm.db.memos)
-
+        local treeProvider = BuildCraftTree(cm.db.tasks)
+        f.db = treeProvider
         f.scrollView:SetDataProvider(treeProvider)
     end
 
