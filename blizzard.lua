@@ -1,6 +1,5 @@
 local _, cm = ...
 
-
 local function GetSelectedRecipeDetails()
     if not (ProfessionsFrame and ProfessionsFrame:IsShown()) then return nil end
 
@@ -111,20 +110,17 @@ local function SetupProfessionQueueControls()
     end)
 
     -- Manual Input Validation
-    qtyBox:SetScript("OnEnterPressed", function(self)
-        SetQuantity(GetQuantity())
-    end)
-    qtyBox:SetScript("OnEscapePressed", function(self)
-        SetQuantity(GetQuantity())
-    end)
-    qtyBox:SetScript("OnEditFocusLost", function(self)
-        SetQuantity(GetQuantity())
-    end)
+    qtyBox:SetScript("OnEnterPressed",
+                     function(self) SetQuantity(GetQuantity()) end)
+    qtyBox:SetScript("OnEscapePressed",
+                     function(self) SetQuantity(GetQuantity()) end)
+    qtyBox:SetScript("OnEditFocusLost",
+                     function(self) SetQuantity(GetQuantity()) end)
 
     -- Reset quantity to 1 whenever the player selects a different recipe
-    EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", function()
-        SetQuantity(1)
-    end, bar)
+    EventRegistry:RegisterCallback(
+        "ProfessionsRecipeListMixin.Event.OnRecipeSelected",
+        function() SetQuantity(1) end, bar)
 
     -- Queue Button Click -> Pull recipe + multiply reagents by quantity
     queueBtn:SetScript("OnClick", function()
@@ -132,16 +128,16 @@ local function SetupProfessionQueueControls()
         local details = GetSelectedRecipeDetails() -- From previous step
         if not details then return end
         local mats = {}
-        
+
         print(string.format("Queued %dx %s", qty, details.recipeName))
         for i, r in ipairs(details.reagents) do
             local totalNeeded = r.count * qty
-            print(string.format("  - %dx %s (ID: %d)", totalNeeded, r.name, r.itemID or 0))
+            print(string.format("  - %dx %s (ID: %d)", totalNeeded, r.name,
+                                r.itemID or 0))
             mats[i] = {
                 ["name"] = r.name,
                 ["itemID"] = r.itemID or 0,
                 ["total"] = totalNeeded,
-                ["craftQty"] = qty,
                 ["unitsPerRecipe"] = r.count,
                 ["collected"] = C_Item.GetItemCount(r.itemID, true, false, true)
             }
@@ -150,15 +146,20 @@ local function SetupProfessionQueueControls()
             ["memo"] = "" .. qty .. "x " .. details.recipeName,
             ["category"] = details.recipeName,
             ["itemID"] = details.itemID,
+            ["recipeID"] = details.recipeID,
+            ["craftQty"] = qty,
             ["subcategory"] = "CRAFT",
+            ["isParent"] = true,
             ["ready"] = false,
-            ["data"] = mats}
+            ["data"] = mats
+        }
         CalMemo:AddTask(task)
     end)
 end
 
 -- Load safely when Blizzard_Professions opens
-EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", SetupProfessionQueueControls)
+EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions",
+                                SetupProfessionQueueControls)
 
 function CalMemo:BlizzUI_Button(struct)
     EventUtil.ContinueOnAddOnLoaded(struct.addon, function()
@@ -196,16 +197,30 @@ function CalMemo:BlizzUI_Button(struct)
         btn:SetScript("OnClick", function()
 
             local memo = {
-            ["memo"] = struct.memo,
-            ["category"] = struct.category,
-            ["itemID"] = struct.itemID or 0,
-            ["subcategory"] = "ERRAND",
-            ["ready"] = false,
-            ["data"] = struct.data}
+                ["memo"] = struct.memo,
+                ["category"] = struct.category,
+                ["itemID"] = struct.itemID or 0,
+                ["subcategory"] = "ERRAND",
+                ["ready"] = false,
+                ["data"] = struct.data
+            }
 
             CalMemo:AddMemo(memo)
         end)
 
         parent.CalMemoButton = btn
     end)
+end
+
+function CalMemo:GetTaskIcon(struct)
+    if struct.category == "CLASS" then
+        if cm.char.class then
+            return cm.icons[cm.char.class] or cm.icons["CLASS"]
+        end
+    end
+
+    if struct.subcategory == "CRAFT" or struct.itemID then
+        return C_Item.GetItemIconByID(struct.itemID)
+    end
+    return cm.icons[struct.category] or cm.icons["DEFAULT"]
 end

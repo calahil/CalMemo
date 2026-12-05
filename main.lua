@@ -7,6 +7,7 @@ _G.CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0",
                                               "AceEvent-3.0")
 
 cm.strings = {}
+cm.craftCount = 1
 
 local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
@@ -95,19 +96,6 @@ local function CleanTrainerTable(raw)
         end
     end
     return cleaned
-end
-
-function CalMemo:GetTaskIcon(struct)
-    if struct.category == "CLASS" then
-        if cm.char.class then
-            return cm.icons[cm.char.class] or cm.icons["CLASS"]
-        end
-    end
-
-    if struct.subcategory == "CRAFT" or struct.itemID then
-        return C_Item.GetItemIconByID(struct.itemID)
-    end
-    return cm.icons[struct.category] or cm.icons["DEFAULT"]
 end
 
 local function FindClosestTrainer(category)
@@ -277,34 +265,6 @@ function CalMemo:IsShowOnScreen(info) return cm.db.showOnScreen end
 
 function CalMemo:ToggleShowOnScreen(info, value) cm.db.showOnScreen = value end
 
-function CalMemo:AddMemo(struct)
-    for i = #cm.db.memos, 1, -1 do
-        if cm.db.memos[i].category == struct.category then
-            StaticPopup_Show("CALMEMO_INFO_DIALOG",
-                             "You already added this Memo.")
-            return
-        end
-    end
-
-    cm.db.memos[#cm.db.memos + 1] = struct
-    cm.mainFrame.db:Insert(struct)
-    CalMemo:Yell("Memo Added!")
-end
-
-function CalMemo:AddTask(struct)
-    for i = #cm.db.tasks, 1, -1 do
-        if cm.db.tasks[i].category == struct.category then
-            StaticPopup_Show("CALMEMO_INFO_DIALOG",
-                             "You already added this Task.")
-            return
-        end
-    end
-
-    cm.db.tasks[#cm.db.tasks + 1] = struct
-    cm.taskFrame.db:Insert(struct)
-    CalMemo:Yell("Task Added!")
-end
-
 function CalMemo:OnInitialize()
 
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
@@ -328,9 +288,9 @@ function CalMemo:OnInitialize()
     cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
     cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
 
-    cm.mainFrame = CalMemo:Window(cm.name .. " City List", "main",
+    cm.mainFrame = CalMemo:Window(cm.name .. " Trainer List", "main",
                                   SetTrainerWaypoint)
-    cm.taskFrame = CalMemo:Window(cm.name .. " World List", "task",
+    cm.taskFrame = CalMemo:Window(cm.name .. " Crafting List", "task",
                                   function(data) return end)
 
     cm.taskFrame:Show()
@@ -379,9 +339,9 @@ function CalMemo:OnEnable()
     self:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
     self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
     self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneChanged")
-    self:RegisterEvent("BAG_UPDATE_DELAYED", "RefreshVisibleTreeNodes")
+    --[[ self:RegisterEvent("BAG_UPDATE_DELAYED", "RefreshVisibleTreeNodes")
     self:RegisterEvent("BANKFRAME_OPENED", "RefreshVisibleTreeNodes")
-    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "RefreshVisibleTreeNodes")
+    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "RefreshVisibleTreeNodes") ]]
 end
 
 function CalMemo:OnDisable() end
