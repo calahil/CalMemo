@@ -1,0 +1,25 @@
+
+## Author: Shampõw on Zul'jin-US
+## Interface: 60000
+## Notes: Piece of mind by being one with your class.
+## SavedVariables: SNowDB, SNPrivateDB
+## SavedVariablesPerCharacter: SNCharacterDB
+## OptionalDeps: Blizzard_DebugTools, Blizzard_PetJournal
+## Title: SNow
+## Version: @project-version@
+
+libs\lib.xml
+media\load_media.xml
+locales\locales.xml
+SNow.lua
+settings\Variables.lua
+
+Functions.lua
+config\ConfigUI.lua
+
+modules\Actionbar\Actionbar.lua
+
+modules\Misc\WatchFrame.lua
+modules\Misc\Misc.lua
+modules\Minimap\Minimap.lua
+modules\UnitFrames\UnitFrames.xml
