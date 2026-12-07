@@ -1,4 +1,4 @@
-local _, cm = ...
+local CM, L = unpack(select(2, ...))
 
 local function GetSelectedRecipeDetails()
     if not (ProfessionsFrame and ProfessionsFrame:IsShown()) then return nil end
@@ -153,7 +153,7 @@ local function SetupProfessionQueueControls()
             ["ready"] = false,
             ["data"] = mats
         }
-        CalMemo:AddTask(task)
+        CM:AddTask(task)
     end)
 end
 
@@ -161,7 +161,7 @@ end
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions",
                                 SetupProfessionQueueControls)
 
-function CalMemo:BlizzUI_Button(struct)
+function CM:BlizzUI_Button(struct)
     EventUtil.ContinueOnAddOnLoaded(struct.addon, function()
         -- Resolve nested frame paths (e.g., "PlayerSpellsFrame.SpellBookFrame")
         local parent = _G
@@ -205,22 +205,22 @@ function CalMemo:BlizzUI_Button(struct)
                 ["data"] = struct.data
             }
 
-            CalMemo:AddMemo(memo)
+            CM:AddMemo(memo)
         end)
 
         parent.CalMemoButton = btn
     end)
 end
 
-function CalMemo:GetTaskIcon(struct)
+function CM:GetTaskIcon(struct)
     if struct.category == "CLASS" then
-        if cm.char.class then
-            return cm.icons[cm.char.class] or cm.icons["CLASS"]
+        if CM.char.class then
+            return CM.icons[CM.char.class] or CM.icons["CLASS"]
         end
     end
 
     if struct.subcategory == "CRAFT" or struct.itemID then
         return C_Item.GetItemIconByID(struct.itemID)
     end
-    return cm.icons[struct.category] or cm.icons["DEFAULT"]
+    return CM.icons[struct.category] or CM.icons["DEFAULT"]
 end
