@@ -199,7 +199,7 @@ function CalMemo:BlizzUI_Button(struct)
             local memo = {
                 ["memo"] = struct.memo,
                 ["category"] = struct.category,
-                ["itemID"] = struct.itemID or 0,
+                ["itemID"] = struct.itemID,
                 ["subcategory"] = "ERRAND",
                 ["ready"] = false,
                 ["data"] = struct.data
