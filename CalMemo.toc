@@ -3,8 +3,8 @@
 ## Notes: A simple todo list for capital cities.
 ## Author: calahil
 ## Version: 1.0
-## SavedVariables: CalMemoDB
-## SavedVariablesPerCharacter: CalMemoCharDB
+## SavedVariables: CMDB, CMPrivateDB
+## SavedVariablesPerCharacter: CMCharacterDB
 ## OptionalDeps: Ace3
 ## RequiredInterface: 16001
 ## IconTexture: Interface\AddOns\CalMemo\Media\icon.tga
@@ -23,8 +23,10 @@ Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\lib.xml
 
+locales\locales.xml
+
 main.lua
-system.lua
-vars.lua
-trainers.lua
-blizzard.lua
+utils.lua
+modules\trainer\trainer.lua
+modules\trainer\trainer_vars.lua
+modules\crafting\crafting.lua

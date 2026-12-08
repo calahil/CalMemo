@@ -1,0 +1,116 @@
+local CM, L, V, P, G = unpack(select(2, ...))
+---------------------
+-- Table Functions --
+---------------------
+function CM:CopyTable(currentTable, defaultTable)
+	if type(currentTable) ~= "table" then currentTable = {} end
+	
+	if type(defaultTable) == "table" then
+		for option, value in pairs(defaultTable) do
+			if type(value) == "table" then
+				value = self:CopyTable(currentTable[option], value)
+			end
+			
+			currentTable[option] = value			
+		end
+	end
+	
+	return currentTable
+end
+
+function CM:tcount(table)
+	local n = 0
+	for _ in pairs(table) do
+		n = n + 1
+	end
+	return n
+end
+
+-- tremovebyval: remove a table row given its value
+function CM:tremovebyval(tab, val)
+	local counter = 1
+	for k, v in pairs(tab) do
+		if k == val then
+			table.remove(tab, counter)
+			return true
+		end
+		counter = counter +  1
+	end
+	return false
+end
+ 
+function CM:CheckTable(t, val)
+	for i, v in ipairs(t) do
+		if v == val then
+			return true
+		end
+	end
+	return false
+end
+
+-----------
+-- Icons --
+-----------
+local GetItemIconByID = C_Item.GetItemIconByID
+
+function CM:GetTaskIcon(struct)
+    if struct.category == "CLASS" then
+        if CM.playerClass then
+            return CM.icons[CM.playerClass] or CM.icons["CLASS"]
+        end
+    end
+
+    if struct.subcategory == "CRAFT" or struct.itemID then
+        return GetItemIconByID(struct.itemID)
+    end
+    return CM.icons[struct.category] or CM.icons["DEFAULT"]
+end
+
+----------
+-- Yell --
+----------
+
+function CM:Yell(msg)
+    if CM.db.showOnScreen then
+        UIErrorsFrame:AddMessage(msg, 1, 1, 1)
+    else
+        self:Print(msg)
+    end
+end
+
+---------------------
+-- Frame Functions --
+---------------------
+function CM:Window(name)
+    --[[ Main Frame ]]
+    local f =
+        CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
+    f:SetSize(340, 440)
+    f:SetPoint("TOPLEFT")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", function(self, button) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+
+    f.TitleText:SetText(name)
+
+    local inset = f
+
+    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
+    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
+    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -30, 3)
+    parchment:SetAtlas("QuestBG-Parchment")
+
+    --[[ Scroll Box ]]
+    f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
+    f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, -52)
+    f.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
+
+    --[[ Scroll Bar ]]
+    f.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
+    f.scrollBar:SetPoint("TOPLEFT", f.scrollBox, "TOPRIGHT", -22, 26)
+    f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
+
+    return f
+end
