@@ -3,28 +3,17 @@
 ## Notes: A simple todo list for capital cities.
 ## Author: calahil
 ## Version: 1.0
-## SavedVariables: CalMemoDB
-## SavedVariablesPerCharacter: CalMemoCharDB
+## SavedVariables: CMDB, CMPrivateDB
+## SavedVariablesPerCharacter: CMCharacterDB
 ## OptionalDeps: Ace3
 ## RequiredInterface: 16001
 ## IconTexture: Interface\AddOns\CalMemo\Media\icon.tga
 
-Libs\LibStub\LibStub.lua
-Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
-Libs\AceAddon-3.0\AceAddon-3.0.xml
-Libs\AceEvent-3.0\AceEvent-3.0.xml
-Libs\AceDB-3.0\AceDB-3.0.xml
-Libs\AceDBOptions-3.0\AceDBOptions-3.0.xml
-Libs\AceConsole-3.0\AceConsole-3.0.xml
-Libs\AceGUI-3.0\AceGUI-3.0.xml
-Libs\AceConfig-3.0\AceConfig-3.0.xml
-Libs\HereBeDragons\HereBeDragons-2.0.lua
-Libs\HereBeDragons\HereBeDragons-Pins-2.0.lua
-Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
-Libs\LibDBIcon-1.0\lib.xml
+Libs\lib.xml
+locales\locales.xml
 
 main.lua
-system.lua
-vars.lua
-trainers.lua
-blizzard.lua
+utils.lua
+modules\trainer\trainer.lua
+modules\trainer\trainer_vars.lua
+modules\crafting\crafting.lua
