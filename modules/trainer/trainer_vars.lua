@@ -9,9 +9,6 @@ function CM:LoadTrainerVars()
                           "DEFAULT"
     local profName2 = prof2 and string.upper(GetProfessionInfo(prof2)) or
                           "DEFAULT"
-    local p = self.db.profile.player
-    p.prof1 = profName1
-    p.prof2 = profName2
 
     CM.trainerButtons = {}
 
@@ -42,13 +39,13 @@ function CM:LoadTrainerVars()
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession1",
                 ["memo"] = CM.strings["Profession1"],
-                ["category"] = p.prof1,
+                ["category"] = prof1,
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession2",
                 ["memo"] = CM.strings["Profession2"],
-                ["category"] = p.prof2,
+                ["category"] = prof2,
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
@@ -2174,4 +2171,5 @@ function CM:LoadTrainerVars()
         }
     }
 
+    CM.varsLoaded = true
 end

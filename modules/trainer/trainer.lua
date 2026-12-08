@@ -6,31 +6,53 @@ local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
 local trainers
 
-local function getOptions()
-    trainers = {
-        type = "group",
-        name = L["Trainer Module"],
-        args = {
-            enable = {
-                order = 0,
-                type = "toggle",
-                name = L["Enable Trainer Module"],
-                get = function(info)
-                    return CM.db.profile.trainers[info[#info]]
-                end,
-                set = function(info, value)
-                    CM.db.profile.trainers[info[#info]] = value
-                    if value then
-                        CM:EnableModule(MODNAME)
-                    else
-                        CM:DisableModule(MODNAME)
-                    end
+CM.trainerButtons = {}
+
+CM.options.args.trainers = {
+    type = "group",
+    name = L["Trainer Module"],
+    args = {
+        enable = {
+            order = 0,
+            type = "toggle",
+            name = L["Enable Trainer Module"],
+            get = function(info)
+                return CM.db.profile.trainers[info[#info]]
+            end,
+            set = function(info, value)
+                CM.db.profile.trainers[info[#info]] = value
+                if value then
+                    CM:EnableModule(MODNAME)
+                else
+                    CM:DisableModule(MODNAME)
                 end
-            }
+            end
+        },
+        msg = {
+            type = "input",
+            name = L["Message"],
+            desc = L["The message to be displayed when you get home."],
+            usage = L["<Your Message>"],
+            get = function(info)
+                return CM.db.profile.trainers[info[#info]]
+            end,
+            set = function(info, value)
+                CM.db.profile.trainers[info[#info]] = value
+            end
+        },
+        showOnScreen = {
+            type = "toggle",
+            name = L["Show on Screen"],
+            desc = L["Whether to show the message on screen or in chat when you get home."],
+            get = function(info)
+                return CM.db.profile.trainers[info[#info]]
+            end,
+            set = function(info, value)
+                CM.db.profile.trainers[info[#info]] = value
+            end
         }
     }
-    return trainers
-end
+}
 
 local function DecodeCoord(coord)
     local x = math.floor(coord / 10000) / 10000
@@ -214,14 +236,14 @@ trainerWatcher:SetScript("OnEvent", function()
 
     -- Remove matching memo and clear active pins
     if matchedCategory then
-        for i = #CM.db.memos, 1, -1 do
-            if CM.db.memos[i].category == matchedCategory then
-                CM:Yell("Task: '" .. CM.db.memos[i].memo .. "' is complete")
-                table.remove(CM.db.memos, i)
+        for i = #CM.db.profile.memos, 1, -1 do
+            if CM.db.profile.memos[i].category == matchedCategory then
+                CM:Yell("Task: '" .. CM.db.profile.memos[i].memo .. "' is complete")
+                table.remove(CM.db.profile.memos, i)
             end
         end
         CM.trainerFrame.db:Flush()
-        CM.mainFrame.db:InsertTable(CM.db.memos)
+        CM.trainerFrame.db:InsertTable(CM.db.profile.memos)
 
         if HBDPins then
             HBDPins:RemoveAllWorldMapIcons("CalMemo")
@@ -238,7 +260,7 @@ local function OnZoneChanged()
     local mapID = GetBestMapForUnit("player")
 
     if mapID and CM.profTrainerDB[mapID] then
-        if CM.memos and CM.memos:GetSize() > 0 then CM.mainFrame:Show() end
+        if CM.Frames.trainerFrame.db and CM.Frames.trainerFrame.db:GetSize() > 0 then CM.Frames.trainerFrame:Show() end
     end
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
@@ -297,8 +319,14 @@ local function BlizzUI_Button(struct)
         end)
 
         parent.CalMemoButton = btn
-        parent.CalMemoButton:Hide()
-        CM.trainerButtons[#CM.trainerButtons + 1] = btn
+
+        CM.trainerButtons[#CM.trainerButtons + 1] = parent.CalMemoButton
+
+        if CM.db.profile.trainers.enable then
+            parent.CalMemoButton:Show()
+        else
+            parent.CalMemoButton:Hide()
+        end
     end)
 end
 
@@ -365,40 +393,41 @@ local function SetupWindow(frame)
 
     frame.db = CreateDataProvider()
 
-    if #CM.db.memos > 0 then frame.db:InsertTable(CM.db.memos) end
+    if #CM.db.profile.memos > 0 then frame.db:InsertTable(CM.db.profile.memos) end
     frame.scrollView:SetDataProvider(frame.db)
     frame:Hide()
 end
 
-function TM:OnInitialize()
-    CM.profTrainerDB = CleanTrainerTable(CM.profTrainers)
-    CM.classTrainerDB = CleanTrainerTable(CM.classTrainers)
+function TM:Initialize()
+
+    if not CM.profTrainerDB or not CM.classTrainerDB then
+        CM.profTrainerDB = CleanTrainerTable(CM.profTrainers)
+        CM.classTrainerDB = CleanTrainerTable(CM.classTrainers)
+    end
+
+end
+
+function TM:OnEnable()
+    if not CM.varsLoaded then
+        CM:LoadTrainerVars()
+        CM.varsLoaded = true
+    end
 
     CM.Frames.trainerFrame = CM:Window(CM.name .. " Trainer List")
 
     SetupWindow(CM.Frames.trainerFrame)
-    
-    CM:LoadTrainerVars()
 
-    for k, v in pairs(CM.blizzUI) do
-        for index, value in ipairs(v) do CM:BlizzUI_Button(value) end
+    if not CM.trainerButtons then
+        for _, struct in pairs(CM.blizzUI) do BlizzUI_Button(struct) end
     end
 
-    CM:RegisterModuleOptions(MODNAME, getOptions(), L["Trainer Module"])
-end
-
-function TM:OnEnable()
     CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED", OnZoneChanged)
     CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED_INDOORS", OnZoneChanged)
     CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA", OnZoneChanged)
     CM.Frames.trainerFrame:RegisterEvent("PLAYER_ENTERING_WORLD", OnZoneChanged)
-
-    for i, v in ipairs(CM.trainerButtons) do v:Show() end
 end
 
 function TM:OnDisable()
-
-    for i, v in ipairs(CM.trainerButtons) do v:Hide() end
     CM.Frames.trainerFrame:UnregisterAllEvents()
 
     if HBDPins then
@@ -408,15 +437,17 @@ function TM:OnDisable()
 end
 
 function CM:AddMemo(struct)
-    for i = #CM.db.memos, 1, -1 do
-        if CM.db.memos[i].category == struct.category then
+    for i = #CM.db.profile.memos, 1, -1 do
+        if CM.db.profile.memos[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
                              L["You already added this Memo."])
             return
         end
     end
 
-    CM.db.memos[#CM.db.memos + 1] = struct
+    CM.db.profile.memos[#CM.db.profile.memos + 1] = struct
     CM.Frames.trainerFrame.db:Insert(struct)
     CM:Yell(L["Memo Added!"])
 end
+
+CM:RegisterModule(TM:GetName())

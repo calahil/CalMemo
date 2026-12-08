@@ -5,15 +5,17 @@ local L = AceLocale:NewLocale("CalMemo", "enUS", true)
 L["Welcome to |cff0070deCalMemo|r "] = true
 
 --Config Text
+L["A tool to make leveling and crafting easier by keeping track of your tasks and memos."] = true
+L["Debug Mode"] = true
+
+--Trainer Module
+L["Trainer Module"] = true
+L["Enable Trainer Module"] = true
 L["Message"] = true
 L["The message to be displayed when you get home."] = true
 L["<Your Message>"] = true
 L["Show on Screen"] = true
 L["Whether to show the message on screen or in chat when you get home."] = true
-
---Trainer Module
-L["Trainer Module"] = true
-L["Enable Trainer Module"] = true
 L["CalMemo: %s is at %.1f, %.1f"] = true
 L["Task: '"] = true
 L["' is complete"] = true

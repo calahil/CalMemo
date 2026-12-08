@@ -1,6 +1,6 @@
 local CM, L, V, P, G = unpack(select(2, ...))
 local MODNAME = "crafting"
-local TM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
+local TSM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 
 local activeCraftTask
 local activeCraftCount = 0
@@ -9,8 +9,7 @@ local activeCraftQty = 0
 CM.craftCount = 1
 
 local crafting
-local function getOptions()
-    crafting = {
+CM.options.args.crafting = {
         type = "group",
         name = L["Crafting Module"],
         args = {
@@ -32,9 +31,6 @@ local function getOptions()
             }
         }
     }
-    return crafting
-end
-
 
 local function InsertCraftTask(provider, task)
     local parentData = {
@@ -65,27 +61,27 @@ local function PurgeCraftTask(provider, task)
 end
 
 local function AddCraftTask(struct)
-    for i = #CM.db.tasks, 1, -1 do
-        if CM.db.tasks[i].category == struct.category then
+    for i = #CM.db.profile.tasks, 1, -1 do
+        if CM.db.profile.tasks[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
                              L["You already added this Task."])
             return
         end
     end
 
-    CM.db.tasks[#CM.db.tasks + 1] = struct
-    InsertCraftTask(CM.taskFrame.db, struct)
+    CM.db.profile.tasks[#CM.db.profile.tasks + 1] = struct
+    InsertCraftTask(CM.Frames.craftingFrame.db, struct)
     CM:Yell(L["Task Added!"])
 end
 
 local function RemoveCraftTask(struct)
-    for i = #CM.db.tasks, 1, -1 do
-        if CM.db.tasks[i].category == struct.category then
-            table.remove(CM.db.tasks, i)
+    for i = #CM.db.profile.tasks, 1, -1 do
+        if CM.db.profile.tasks[i].category == struct.category then
+            table.remove(CM.db.profile.tasks, i)
         end
     end
 
-    PurgeCraftTask(CM.taskFrame.db, struct)
+    PurgeCraftTask(CM.Frames.craftingFrame.db, struct)
     CM:Yell(L["Task Completed!"])
 end
 
@@ -312,7 +308,7 @@ local function TryCraftPendingRecipe(pending)
 
     pending.data.craftReady = true
 
-    CM.taskFrame.scrollView:ForEachFrame(function(row)
+    CM.Frames.craftingFrame.scrollView:ForEachFrame(function(row)
         if row:GetData() == pending.data then
             row.CraftBtn:Show()
             return true
@@ -515,23 +511,23 @@ local function SetupWindow(frame)
                                               frame.scrollView)
 
     frame.db = CreateTreeDataProvider()
-    for _, task in ipairs(CM.db.tasks) do InsertCraftTask(frame.db, task) end
+
+    if not CM.db.profile.tasks then CM.db.profile.tasks = {} end
+
+    for _, task in ipairs(CM.db.profile.tasks) do InsertCraftTask(frame.db, task) end
     frame.scrollView:SetDataProvider(frame.db)
 end
 
-function TM:OnInitialize()
+function TSM:Initialize()
 
     CM.Frames.craftingFrame = CM:Window(CM.name .. " Crafting List")
 
     SetupWindow(CM.Frames.craftingFrame)
 
-    CM:RegisterModuleOptions(MODNAME, getOptions(), L["Crafting Module"])
 end
 
-function TM:OnEnable()
+function TSM:OnDisable()
 
 end
 
-function TM:OnDisable()
-
-end
+CM:RegisterModule(TSM:GetName())
