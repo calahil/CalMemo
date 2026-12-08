@@ -49,7 +49,7 @@ CM.icons = {
     ["DEFAULT"] = 134400 --[[ INV_Misc_QuestionMark ]]
 }
 
-StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
+CM.StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
     text = "%s",
     button1 = OKAY,
     timeout = 0,
