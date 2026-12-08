@@ -4,8 +4,6 @@ local TM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 
 local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
-local trainers
-
 CM.trainerButtons = {}
 
 CM.options.args.trainers = {
@@ -33,11 +31,9 @@ CM.options.args.trainers = {
             name = L["Message"],
             desc = L["The message to be displayed when you get home."],
             usage = L["<Your Message>"],
-            get = function(info)
-                return CM.db.profile.trainers[info[#info]]
-            end,
+            get = function() return CM.db.profile.trainers.message end,
             set = function(info, value)
-                CM.db.profile.trainers[info[#info]] = value
+                CM.db.profile.trainers.message = value
             end
         },
         showOnScreen = {
@@ -62,25 +58,24 @@ end
 
 local function CleanTrainerTable(raw)
     local cleaned = {}
+    if type(raw) ~= "table" then return cleaned end
+
     for mapID, nodes in pairs(raw) do
         cleaned[mapID] = {}
-        for mapID, nodes in pairs(raw) do
-            cleaned[mapID] = {}
-            for coord, info in pairs(nodes) do
-                local x, y = DecodeCoord(coord)
-                table.insert(cleaned[mapID], {
-                    npc = info.npc,
-                    name = info.name,
-                    class = info.class,
-                    prof = info.prof,
-                    tier = info.tier,
-                    title = info.title,
-                    side = info.side,
-                    kind = info.kind,
-                    x = x,
-                    y = y
-                })
-            end
+        for coord, info in pairs(nodes) do
+            local x, y = DecodeCoord(coord)
+            table.insert(cleaned[mapID], {
+                npc = info.npc,
+                name = info.name,
+                class = info.class,
+                prof = info.prof,
+                tier = info.tier,
+                title = info.title,
+                side = info.side,
+                kind = info.kind,
+                x = x,
+                y = y
+            })
         end
     end
     return cleaned
@@ -95,6 +90,8 @@ local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
 
 local function FindClosestTrainer(category)
+    if not CM.profTrainerDB or not CM.classTrainerDB then return nil end
+
     local mapID = GetBestMapForUnit("player")
     if not mapID or not category then return nil end
 
@@ -203,6 +200,21 @@ local function SetTrainerWaypoint(data)
                           trainer.x * 100, trainer.y * 100))
 end
 
+local function UpdateTrainerFrameVisibility()
+    local frame = CM.Frames.trainerFrame
+    if not frame or not frame.db then return end
+
+    local mapID = GetBestMapForUnit("player")
+    local hasTrainers = mapID and
+                            ((CM.profTrainerDB and CM.profTrainerDB[mapID]) or
+                                (CM.classTrainerDB and CM.classTrainerDB[mapID]))
+    if hasTrainers and frame.db:GetSize() > 0 then
+        frame:Show()
+    else
+        frame:Hide()
+    end
+end
+
 local function GetTargetNpcID()
     local guid = UnitGUID("npc")
     if not guid then return nil end
@@ -212,23 +224,32 @@ local function GetTargetNpcID()
 end
 
 local trainerWatcher = CreateFrame("Frame")
-trainerWatcher:RegisterEvent("TRAINER_SHOW")
-trainerWatcher:RegisterEvent("GOSSIP_SHOW")
 trainerWatcher:SetScript("OnEvent", function()
+    if not TM:IsEnabled() or not CM.classTrainerDB or not CM.profTrainerDB then
+        return
+    end
+
     local npcID = GetTargetNpcID()
     if not npcID then return end
 
-    -- Look up the NPC's class or prof in your cleaned tables for the current map
     local mapID = GetBestMapForUnit("player")
+    if not mapID then return end
+
     local matchedCategory = nil
 
-    for _, tbl in ipairs({CM.classTrainerDB[mapID], CM.profTrainerDB[mapID]}) do
-        if tbl then
-            for _, entry in ipairs(tbl) do
-                if entry.npc == npcID then
-                    matchedCategory = entry.class or entry.prof
-                    break
-                end
+    local trainerLists = {}
+    local classList = CM.classTrainerDB[mapID]
+    local professionList = CM.profTrainerDB[mapID]
+    if classList then trainerLists[#trainerLists + 1] = classList end
+    if professionList then
+        trainerLists[#trainerLists + 1] = professionList
+    end
+
+    for _, list in ipairs(trainerLists) do
+        for _, entry in ipairs(list) do
+            if entry.npc == npcID then
+                matchedCategory = entry.class or entry.prof
+                break
             end
         end
         if matchedCategory then break end
@@ -242,13 +263,17 @@ trainerWatcher:SetScript("OnEvent", function()
                 table.remove(CM.db.profile.memos, i)
             end
         end
-        CM.trainerFrame.db:Flush()
-        CM.trainerFrame.db:InsertTable(CM.db.profile.memos)
+        local frame = CM.Frames.trainerFrame
+        if frame and frame.db then
+            frame.db:Flush()
+            frame.db:InsertTable(CM.db.profile.memos)
+        end
 
         if HBDPins then
             HBDPins:RemoveAllWorldMapIcons("CalMemo")
             HBDPins:RemoveAllMinimapIcons("CalMemo")
         end
+        UpdateTrainerFrameVisibility()
     end
 end)
 
@@ -256,31 +281,34 @@ local function OnZoneChanged()
     local zone = GetZoneText()
     local subzone = GetSubZoneText()
     local bindLocation = GetBindLocation()
-
-    local mapID = GetBestMapForUnit("player")
-
-    if mapID and CM.profTrainerDB[mapID] then
-        if CM.Frames.trainerFrame.db and CM.Frames.trainerFrame.db:GetSize() > 0 then CM.Frames.trainerFrame:Show() end
-    end
+    UpdateTrainerFrameVisibility()
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
     if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
-        CM:Yell(CM.db.message)
+        CM:Yell(CM.db.profile.trainers.message)
     else
         CM:Print(L["You have changed zones!"], zone, subzone)
     end
 end
 
 local function BlizzUI_Button(struct)
-    EventUtil.ContinueOnAddOnLoaded(struct.addon, function()
-        -- Resolve nested frame paths (e.g., "PlayerSpellsFrame.SpellBookFrame")
+    local function CreateButton()
+        if not TM:IsEnabled() then return end
+
         local parent = _G
         for key in string.gmatch(struct.frame, "[^%.]+") do
             parent = parent and parent[key]
         end
 
         if not parent then
-            print("Debug:", struct.frame, "not found in", struct.addon)
+            local rootName = struct.frame:match("^[^%.]+")
+            local root = rootName and _G[rootName]
+            if root and not struct.calMemoShowHooked then
+                struct.calMemoShowHooked = true
+                root:HookScript("OnShow", function()
+                    if TM:IsEnabled() then CreateButton() end
+                end)
+            end
             return
         end
 
@@ -305,6 +333,7 @@ local function BlizzUI_Button(struct)
         btn:SetFrameStrata("HIGH")
 
         btn:SetScript("OnClick", function()
+            if not TM:IsEnabled() then return end
 
             local memo = {
                 ["memo"] = struct.memo,
@@ -322,12 +351,17 @@ local function BlizzUI_Button(struct)
 
         CM.trainerButtons[#CM.trainerButtons + 1] = parent.CalMemoButton
 
-        if CM.db.profile.trainers.enable then
-            parent.CalMemoButton:Show()
-        else
-            parent.CalMemoButton:Hide()
-        end
-    end)
+        parent.CalMemoButton:SetShown(TM:IsEnabled() and
+                                      CM.db.profile.trainers.enable)
+    end
+
+    EventUtil.ContinueOnAddOnLoaded(struct.addon, CreateButton)
+end
+
+local function SetTrainerButtonsShown(shown)
+    for _, button in ipairs(CM.trainerButtons) do
+        button:SetShown(shown)
+    end
 end
 
 local function OnButtonEnter(self)
@@ -386,7 +420,7 @@ local function SetupWindow(frame)
         row.tooltipText = {data.memo}
         row:SetScript("OnEnter", OnButtonEnter)
         row:SetScript("OnLeave", OnButtonLeave)
-        row:SetScript("OnClick", function() SetTrainerWaypoint() end)
+        row:SetScript("OnClick", function() SetTrainerWaypoint(data) end)
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(frame.scrollBox, frame.scrollBar,
                                               frame.scrollView)
@@ -398,37 +432,51 @@ local function SetupWindow(frame)
     frame:Hide()
 end
 
-function TM:Initialize()
-
+local function Initialize()
+    if TM.initialized then return end
     if not CM.profTrainerDB or not CM.classTrainerDB then
+        CM:LoadTrainerVars()
         CM.profTrainerDB = CleanTrainerTable(CM.profTrainers)
         CM.classTrainerDB = CleanTrainerTable(CM.classTrainers)
     end
 
+    if not CM.Frames.trainerFrame then
+        CM.Frames.trainerFrame = CM:Window(CM.name .. " Trainer List")
+        SetupWindow(CM.Frames.trainerFrame)
+    end
+
+    for _, group in pairs(CM.blizzUI) do
+        for _, struct in ipairs(group) do
+            BlizzUI_Button(struct)
+        end
+    end
+
+    TM.initialized = true
 end
 
 function TM:OnEnable()
-    if not CM.varsLoaded then
-        CM:LoadTrainerVars()
-        CM.varsLoaded = true
-    end
+    Initialize()
+    SetTrainerButtonsShown(CM.db.profile.trainers.enable)
 
-    CM.Frames.trainerFrame = CM:Window(CM.name .. " Trainer List")
-
-    SetupWindow(CM.Frames.trainerFrame)
-
-    if not CM.trainerButtons then
-        for _, struct in pairs(CM.blizzUI) do BlizzUI_Button(struct) end
-    end
-
-    CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED", OnZoneChanged)
-    CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED_INDOORS", OnZoneChanged)
-    CM.Frames.trainerFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA", OnZoneChanged)
-    CM.Frames.trainerFrame:RegisterEvent("PLAYER_ENTERING_WORLD", OnZoneChanged)
+    local frame = CM.Frames.trainerFrame
+    frame:RegisterEvent("ZONE_CHANGED", OnZoneChanged)
+    frame:RegisterEvent("ZONE_CHANGED_INDOORS", OnZoneChanged)
+    frame:RegisterEvent("ZONE_CHANGED_NEW_AREA", OnZoneChanged)
+    frame:RegisterEvent("PLAYER_ENTERING_WORLD", OnZoneChanged)
+    trainerWatcher:RegisterEvent("TRAINER_SHOW")
+    trainerWatcher:RegisterEvent("GOSSIP_SHOW")
+    UpdateTrainerFrameVisibility()
 end
 
 function TM:OnDisable()
-    CM.Frames.trainerFrame:UnregisterAllEvents()
+    SetTrainerButtonsShown(false)
+
+    local frame = CM.Frames.trainerFrame
+    if frame then
+        frame:UnregisterAllEvents()
+        frame:Hide()
+    end
+    trainerWatcher:UnregisterAllEvents()
 
     if HBDPins then
         HBDPins:RemoveAllWorldMapIcons("CalMemo")
@@ -436,7 +484,18 @@ function TM:OnDisable()
     end
 end
 
+function TM:RefreshProfile()
+    local frame = CM.Frames.trainerFrame
+    if not frame or not frame.db then return end
+
+    frame.db:Flush()
+    frame.db:InsertTable(CM.db.profile.memos)
+    UpdateTrainerFrameVisibility()
+end
+
 function CM:AddMemo(struct)
+    if not TM:IsEnabled() then return end
+
     for i = #CM.db.profile.memos, 1, -1 do
         if CM.db.profile.memos[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
@@ -447,7 +506,6 @@ function CM:AddMemo(struct)
 
     CM.db.profile.memos[#CM.db.profile.memos + 1] = struct
     CM.Frames.trainerFrame.db:Insert(struct)
+    UpdateTrainerFrameVisibility()
     CM:Yell(L["Memo Added!"])
 end
-
-CM:RegisterModule(TM:GetName())

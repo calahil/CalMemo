@@ -5,10 +5,14 @@ local TSM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 local activeCraftTask
 local activeCraftCount = 0
 local activeCraftQty = 0
+local pendingCrafts = {}
+local queueBar
+local queueSetupPending = false
+local RECIPE_SELECTED_EVENT =
+    "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
 
 CM.craftCount = 1
 
-local crafting
 CM.options.args.crafting = {
         type = "group",
         name = L["Crafting Module"],
@@ -41,7 +45,8 @@ local function InsertCraftTask(provider, task)
         craftQty = task.craftQty,
         subcategory = task.subcategory,
         memo = task.memo,
-        ready = task.ready
+        ready = task.ready,
+        craftReady = task.craftReady
     }
     local parentNode = provider:Insert(parentData)
 
@@ -54,7 +59,7 @@ local function PurgeCraftTask(provider, task)
     local node = provider:FindElementDataByPredicate(
                      function(candidate)
             local data = candidate:GetData()
-            return data.isParent and data.category == task.category
+            return data.isParent and data.recipeID == task.recipeID
         end, false)
 
     if node then provider:Remove(node) end
@@ -62,7 +67,7 @@ end
 
 local function AddCraftTask(struct)
     for i = #CM.db.profile.tasks, 1, -1 do
-        if CM.db.profile.tasks[i].category == struct.category then
+        if CM.db.profile.tasks[i].recipeID == struct.recipeID then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
                              L["You already added this Task."])
             return
@@ -76,7 +81,7 @@ end
 
 local function RemoveCraftTask(struct)
     for i = #CM.db.profile.tasks, 1, -1 do
-        if CM.db.profile.tasks[i].category == struct.category then
+        if CM.db.profile.tasks[i].recipeID == struct.recipeID then
             table.remove(CM.db.profile.tasks, i)
         end
     end
@@ -92,12 +97,6 @@ local function GetSelectedRecipeDetails()
     local schematicForm = craftingPage and craftingPage.SchematicForm
     local info = schematicForm and schematicForm:GetRecipeInfo()
 
-    if not info then
-        local recipeList = craftingPage and craftingPage.RecipeList
-        local recipeID = recipeList and recipeList.previousRecipeID
-        if recipeID then info = C_TradeSkillUI.GetRecipeInfo(recipeID) end
-    end
-
     if not info or not info.recipeID then return nil end
 
     -- Pull the schematic containing all reagent slots and quantities
@@ -106,7 +105,8 @@ local function GetSelectedRecipeDetails()
 
     local result = {
         recipeID = info.recipeID,
-        recipeName = schematic.name or info.name,
+        recipeName = schematic.name or info.name or
+            ("Recipe " .. info.recipeID),
         itemID = schematic.outputItemID,
         reagents = {}
     }
@@ -117,8 +117,8 @@ local function GetSelectedRecipeDetails()
             -- For quality-tiered reagents, slot.reagents[1] is the base item
             local primaryReagent = slot.reagents[1]
             local itemID = primaryReagent.itemID
-            local itemName = itemID and
-                                 (C_Item.GetItemNameByID(itemID) or "Unknown Reagent")
+            local itemName = itemID and C_Item.GetItemNameByID(itemID) or
+                             "Unknown Reagent"
 
             table.insert(result.reagents, {
                 itemID = itemID,
@@ -132,14 +132,31 @@ local function GetSelectedRecipeDetails()
 end
 
 local function SetupProfessionQueueControls()
+    if not TSM:IsEnabled() then return end
+
     local parent = ProfessionsFrame and ProfessionsFrame.CraftingPage
-    if not parent or parent.CalMemoQueueBar then return end
+    if not parent then return end
+    if parent.CalMemoQueueBar then
+        queueBar = parent.CalMemoQueueBar
+        queueBar:Show()
+        return
+    end
+    if not parent.CreateAllButton then
+        if not parent.CalMemoQueueHooked then
+            parent.CalMemoQueueHooked = true
+            parent:HookScript("OnShow", function()
+                if TSM:IsEnabled() then SetupProfessionQueueControls() end
+            end)
+        end
+        return
+    end
 
     local bar = CreateFrame("Frame", nil, parent)
     bar:SetSize(220, 26)
     -- Anchor above or beside the Craft / Create All buttons at the bottom-right 
     bar:SetPoint("BOTTOMLEFT", parent.CreateAllButton, "TOPLEFT", 10, 14)
     parent.CalMemoQueueBar = bar
+    queueBar = bar
 
     -- 1. Decrement (-) Button
     local decBtn = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
@@ -203,14 +220,20 @@ local function SetupProfessionQueueControls()
 
     -- Reset quantity to 1 whenever the player selects a different recipe
     EventRegistry:RegisterCallback(
-        "ProfessionsRecipeListMixin.Event.OnRecipeSelected",
-        function() SetQuantity(1) end, bar)
+        RECIPE_SELECTED_EVENT, function()
+            if TSM:IsEnabled() then SetQuantity(1) end
+        end, bar)
 
     -- Queue Button Click -> Pull recipe + multiply reagents by quantity
     queueBtn:SetScript("OnClick", function()
+        if not TSM:IsEnabled() then return end
+
         local qty = GetQuantity()
         local details = GetSelectedRecipeDetails() -- From previous step
-        if not details then return end
+        if not details then
+            print("CalMemo: Select a recipe before adding it to the task list.")
+            return
+        end
         local mats = {}
 
         print(string.format("Queued %dx %s", qty, details.recipeName))
@@ -223,7 +246,8 @@ local function SetupProfessionQueueControls()
                 ["itemID"] = r.itemID or 0,
                 ["total"] = totalNeeded,
                 ["unitsPerRecipe"] = r.count,
-                ["collected"] = C_Item.GetItemCount(r.itemID, true, false, true)
+                ["collected"] = r.itemID and
+                    C_Item.GetItemCount(r.itemID, true, false, true) or 0
             }
         end
         local task = {
@@ -239,17 +263,31 @@ local function SetupProfessionQueueControls()
         }
         AddCraftTask(task)
     end)
+
+    bar:SetShown(TSM:IsEnabled())
 end
 
--- Load safely when Blizzard_Professions opens
-EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions",
-                                SetupProfessionQueueControls)
+local function RequestProfessionQueueControls()
+    if queueBar then
+        queueBar:SetShown(TSM:IsEnabled())
+        return
+    end
+    if queueSetupPending then return end
+
+    queueSetupPending = true
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", function()
+        queueSetupPending = false
+        SetupProfessionQueueControls()
+    end)
+end
 
 local craftEvents = CreateFrame("Frame")
-craftEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 craftEvents:SetScript("OnEvent", function(_, _, unit, _, spellID)
     local task = activeCraftTask
-    if unit ~= "player" or not task or spellID ~= task.recipeID then return end
+    if not TSM:IsEnabled() or unit ~= "player" or not task or
+        spellID ~= task.recipeID then
+        return
+    end
 
     activeCraftCount = activeCraftCount + 1
 
@@ -265,32 +303,41 @@ craftEvents:SetScript("OnEvent", function(_, _, unit, _, spellID)
     end
 end)
 
-local RECIPE_SELECTED_EVENT =
-    "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
+local function FinishPendingCraft(pending)
+    if pending.done then return end
+
+    pending.done = true
+    EventRegistry:UnregisterCallback(RECIPE_SELECTED_EVENT, pending)
+    pendingCrafts[pending] = nil
+end
 
 local function TryCraftPendingRecipe(pending)
-    if pending.done then return end
+    if pending.done or not TSM:IsEnabled() then return end
 
     local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
     if not page or not ProfessionsFrame:IsShown() then return end
 
-    local selectedRecipe = page.SchematicForm:GetRecipeInfo()
+    local form = page.SchematicForm
+    local selectedRecipe = form and form:GetRecipeInfo()
     if not selectedRecipe or selectedRecipe.recipeID ~= pending.recipeID then
         return
     end
 
-    pending.done = true
-    EventRegistry:UnregisterCallback(RECIPE_SELECTED_EVENT, pending)
+    FinishPendingCraft(pending)
 
     local quantityInput = page.CreateMultipleInputBox
-
-    if not quantityInput:IsShown() or not quantityInput:IsEnabled() then
+    if not quantityInput or not quantityInput:IsShown() or
+        not quantityInput:IsEnabled() then
         print("CalMemo: Quantity input is unavailable for this recipe.")
         return
     end
 
     local requestedQty = math.floor(pending.craftQty)
     local maxQty = page:GetCraftableCount()
+    if type(maxQty) ~= "number" then
+        print("CalMemo: Could not determine the craftable quantity.")
+        return
+    end
     local appliedQty = math.min(requestedQty, maxQty)
 
     if appliedQty < 1 then
@@ -308,8 +355,16 @@ local function TryCraftPendingRecipe(pending)
 
     pending.data.craftReady = true
 
-    CM.Frames.craftingFrame.scrollView:ForEachFrame(function(row)
-        if row:GetData() == pending.data then
+    local frame = CM.Frames.craftingFrame
+    local node = frame.db:FindElementDataByPredicate(function(candidate)
+        local data = candidate:GetData()
+        return data.isParent and data.recipeID == pending.recipeID
+    end, false)
+    if node then node:GetData().craftReady = true end
+
+    frame.scrollView:ForEachFrame(function(row)
+        local data = row:GetData()
+        if data.isParent and data.recipeID == pending.recipeID then
             row.CraftBtn:Show()
             return true
         end
@@ -317,6 +372,8 @@ local function TryCraftPendingRecipe(pending)
 end
 
 local function CraftItem(data)
+    if not TSM:IsEnabled() then return end
+
     if type(data.recipeID) ~= "number" or type(data.craftQty) ~= "number" or
         data.craftQty < 1 then
         print("CalMemo: This task is missing a valid recipe ID or quantity.")
@@ -328,13 +385,15 @@ local function CraftItem(data)
         recipeID = data.recipeID,
         craftQty = math.floor(data.craftQty)
     }
+    pendingCrafts[pending] = true
 
     EventRegistry:RegisterCallback(RECIPE_SELECTED_EVENT, function(owner)
         TryCraftPendingRecipe(owner)
     end, pending)
 
     local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-    local currentRecipe = page and page.SchematicForm:GetRecipeInfo()
+    local form = page and page.SchematicForm
+    local currentRecipe = form and form:GetRecipeInfo()
 
     if ProfessionsFrame and ProfessionsFrame:IsShown() and currentRecipe and
         currentRecipe.recipeID == pending.recipeID then
@@ -353,8 +412,7 @@ local function CraftItem(data)
     C_Timer.After(10, function()
         if pending.done then return end
 
-        pending.done = true
-        EventRegistry:UnregisterCallback(RECIPE_SELECTED_EVENT, pending)
+        FinishPendingCraft(pending)
         print(
             "CalMemo: Could not open that recipe. Check that you have learned it.")
     end)
@@ -423,6 +481,7 @@ local function SetupWindow(frame)
         --[[ Bind task data and local icon ]]
         local iconID = CM:GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
+        local pageIsOpenForTask = false
         if data.isParent then
             row.Btn:ClearAllPoints()
             row.Btn:SetPoint("LEFT", 10, 0)
@@ -449,7 +508,8 @@ local function SetupWindow(frame)
                     return
                 end
 
-                local selectedRecipe = page.SchematicForm:GetRecipeInfo()
+                local form = page.SchematicForm
+                local selectedRecipe = form and form:GetRecipeInfo()
                 if not selectedRecipe or selectedRecipe.recipeID ~=
                     data.recipeID then return end
 
@@ -458,21 +518,17 @@ local function SetupWindow(frame)
                 activeCraftQty = math.floor(data.craftQty)
 
                 page:CreateInternal(data.recipeID, data.craftQty,
-                                    page.SchematicForm:GetCurrentRecipeLevel())
+                                    form:GetCurrentRecipeLevel())
 
             end)
             local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-            local selectedRecipe = page and page.SchematicForm:GetRecipeInfo()
+            local form = page and page.SchematicForm
+            local selectedRecipe = form and form:GetRecipeInfo()
 
-            local pageIsOpenForTask = ProfessionsFrame ~= nil and
-                                          ProfessionsFrame:IsShown() and
-                                          selectedRecipe ~= nil and
-                                          selectedRecipe.recipeID ==
-                                          data.recipeID
-
-            row.CraftBtn:SetShown(data.isParent == true and
-                                      (data.craftReady == true or
-                                          pageIsOpenForTask))
+            pageIsOpenForTask = ProfessionsFrame ~= nil and
+                                ProfessionsFrame:IsShown() and
+                                selectedRecipe ~= nil and
+                                selectedRecipe.recipeID == data.recipeID
 
             row:SetScript("OnClick",
                           function(self, mouseButton) CraftItem(data) end)
@@ -490,18 +546,21 @@ local function SetupWindow(frame)
             row.Text:SetText(string.format("%d/%dx %s", data.collected,
                                            data.total, data.name))
 
-            if data.collected > data.total then
+            if data.collected >= data.total then
                 row.Text:SetTextColor(GREEN_FONT_COLOR:GetRGBA())
             else
                 row.Text:SetTextColor(RED_FONT_COLOR:GetRGBA())
             end
         end
 
-        row.CraftBtn:SetShown(data.isParent and data.craftReady == true)
+        row.CraftBtn:SetShown(data.isParent and
+                                  (data.craftReady == true or
+                                      pageIsOpenForTask))
 
         row.tooltipTitle = CM.name
         row.tooltipText = {
-            data.memo, " ", "|cffeda55fLeft-Click|r to craft item(s)."
+            data.memo or data.name or "", " ",
+            "|cffeda55fLeft-Click|r to craft item(s)."
         }
         row:SetScript("OnEnter", OnButtonEnter)
         row:SetScript("OnLeave", OnButtonLeave)
@@ -519,15 +578,37 @@ local function SetupWindow(frame)
 end
 
 function TSM:Initialize()
-
+    if CM.Frames.craftingFrame then return end
     CM.Frames.craftingFrame = CM:Window(CM.name .. " Crafting List")
-
     SetupWindow(CM.Frames.craftingFrame)
+end
 
+function TSM:OnEnable()
+    self:Initialize()
+    CM.Frames.craftingFrame:Show()
+    craftEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+    RequestProfessionQueueControls()
 end
 
 function TSM:OnDisable()
+    craftEvents:UnregisterAllEvents()
+    if queueBar then queueBar:Hide() end
+    if CM.Frames.craftingFrame then CM.Frames.craftingFrame:Hide() end
 
+    activeCraftTask = nil
+    activeCraftCount = 0
+    activeCraftQty = 0
+    for pending in pairs(pendingCrafts) do
+        FinishPendingCraft(pending)
+    end
 end
 
-CM:RegisterModule(TSM:GetName())
+function TSM:RefreshProfile()
+    local frame = CM.Frames.craftingFrame
+    if not frame or not frame.db then return end
+
+    frame.db:Flush()
+    for _, task in ipairs(CM.db.profile.tasks) do
+        InsertCraftTask(frame.db, task)
+    end
+end

@@ -5,68 +5,79 @@ function CM:LoadTrainerVars()
     local GetProfessionInfo = GetProfessionInfo
     local prof1, prof2 = GetProfessions()
 
-    local profName1 = prof1 and string.upper(GetProfessionInfo(prof1)) or
-                          "DEFAULT"
-    local profName2 = prof2 and string.upper(GetProfessionInfo(prof2)) or
-                          "DEFAULT"
+    local profession1 = prof1 and GetProfessionInfo(prof1)
+    local profession2 = prof2 and GetProfessionInfo(prof2)
+    local profName1 = profession1 and string.upper(profession1) or "DEFAULT"
+    local profName2 = profession2 and string.upper(profession2) or "DEFAULT"
 
     CM.trainerButtons = {}
 
     CM.strings = {
         ["Spellbook"] = "Go to the " .. CM.playerClass .. " trainer",
-        ["Profession1"] = "Go to your " .. GetProfessionInfo(prof1) ..
-            " trainer",
-        ["Profession2"] = "Go to your " .. GetProfessionInfo(prof2) ..
-            " trainer",
+        ["Profession1"] = profession1 and
+            ("Go to your " .. profession1 .. " trainer") or
+                "Choose a primary profession first",
+        ["Profession2"] = profession2 and
+            ("Go to your " .. profession2 .. " trainer") or
+                "Choose a secondary profession first",
         ["Profession3"] = "Go to your Cooking trainer",
         ["Profession4"] = "Go to your Fishing trainer",
         ["Profession5"] = "Go to your First Aid trainer"
 
     }
 
+    local professionButtons = {}
+    if profession1 then
+        professionButtons[#professionButtons + 1] = {
+            addon = "Blizzard_Professions",
+            frame = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession1",
+            memo = CM.strings["Profession1"],
+            category = profName1,
+            offset = {-7, -6}
+        }
+    end
+    if profession2 then
+        professionButtons[#professionButtons + 1] = {
+            addon = "Blizzard_Professions",
+            frame = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession2",
+            memo = CM.strings["Profession2"],
+            category = profName2,
+            offset = {-7, -6}
+        }
+    end
+    professionButtons[#professionButtons + 1] = {
+        addon = "Blizzard_Professions",
+        frame = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession1",
+        memo = CM.strings["Profession3"],
+        category = "COOKING",
+        offset = {-7, -6}
+    }
+    professionButtons[#professionButtons + 1] = {
+        addon = "Blizzard_Professions",
+        frame = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession2",
+        memo = CM.strings["Profession4"],
+        category = "FISHING",
+        offset = {-7, -6}
+    }
+    professionButtons[#professionButtons + 1] = {
+        addon = "Blizzard_Professions",
+        frame = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession3",
+        memo = CM.strings["Profession5"],
+        category = "FIRSTAID",
+        offset = {-7, -6}
+    }
+
     CM.blizzUI = {
-        ["spells"] = {
+        spells = {
             {
-                ["addon"] = "Blizzard_PlayerSpells",
-                ["frame"] = "PlayerSpellsFrame.SpellBookFrame",
-                ["memo"] = CM.strings["Spellbook"],
-                ["category"] = CM.playerClass,
-                ["offset"] = {-18, -64}
+                addon = "Blizzard_PlayerSpells",
+                frame = "PlayerSpellsFrame.SpellBookFrame",
+                memo = CM.strings["Spellbook"],
+                category = CM.playerClass,
+                offset = {-18, -64}
             }
         },
-        ["professions"] = {
-            {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession1",
-                ["memo"] = CM.strings["Profession1"],
-                ["category"] = prof1,
-                ["offset"] = {-7, -6}
-            }, {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession2",
-                ["memo"] = CM.strings["Profession2"],
-                ["category"] = prof2,
-                ["offset"] = {-7, -6}
-            }, {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession1",
-                ["memo"] = CM.strings["Profession3"],
-                ["category"] = "COOKING",
-                ["offset"] = {-7, -6}
-            }, {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession2",
-                ["memo"] = CM.strings["Profession4"],
-                ["category"] = "FISHING",
-                ["offset"] = {-7, -6}
-            }, {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession3",
-                ["memo"] = CM.strings["Profession5"],
-                ["category"] = "FIRSTAID",
-                ["offset"] = {-7, -6}
-            }
-        }
+        professions = professionButtons
     }
 
     CM.classTrainers = {

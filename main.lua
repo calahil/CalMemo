@@ -2,45 +2,19 @@ local addonName, Engine = ...
 
 ---@class CM : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0, AceTimer-3.0
 ---@field CopyTable fun(self: CM, currentTable: table|nil, defaultTable: table|nil): table
----@field Window fun(self: CM, name: string, type: string, callback: function): table
----@field GetModule fun(self: CM, name: string, silent: boolean|nil): table
+---@field Window fun(self: CM, name: string): table
+---@field GetModule fun(self: CM, name: string, silent?: boolean): AceAddon-3.0|nil
 local CM = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0",
                                             "AceEvent-3.0", "AceTimer-3.0")
 CM.Frames = {}
 
-CM.Frames.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
-                             addonName .. "_options", addonName)
-
-CM.Frames.optionsFrame.profiles =
-    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(addonName .. "_Profiles",
-                                                    "Profiles", "CalMemo")
-
 local L = LibStub("AceLocale-3.0"):GetLocale(addonName, false)
 
-local ScriptErrorsFrame_OnError = ScriptErrorsFrame_OnError
 local GetAddOnMetadata = C_AddOns.GetAddOnMetadata
 local GetRealmName = GetRealmName
 local UnitClass = UnitClass
 local UnitName = UnitName
 local UnitGUID = UnitGUID
-
-function table.copy(t, deep, seen)
-    seen = seen or {}
-    if t == nil then return nil end
-    if seen[t] then return seen[t] end
-
-    local nt = {}
-    for k, v in pairs(t) do
-        if deep and type(v) == "table" then
-            nt[k] = table.copy(v, deep, seen)
-        else
-            nt[k] = v
-        end
-    end
-    setmetatable(nt, table.copy(getmetatable(t), deep, seen))
-    seen[t] = nt
-    return nt
-end
 
 CM.icons = {
     --[[ Professions ]]
@@ -84,12 +58,6 @@ StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
     preferredIndex = 3
 }
 
-local tcopy = table.copy
-local twipe = table.wipe
-
-local moduleOptions = {}
-
-CM.vars = false
 CM.ver = GetAddOnMetadata(addonName, "Version")
 CM.addonName = addonName
 
@@ -100,7 +68,6 @@ CM.playerGUID = UnitGUID("player")
 
 CM.DF = {}
 CM.DF["profile"] = {
-    minimap = {hide = false},
     debug = {enable = false},
     trainers = {enable = true, message = "Welcome Home!", showOnScreen = true},
     crafting = {enable = true},
@@ -108,14 +75,11 @@ CM.DF["profile"] = {
     memos = {},
     tasks = {}
 }
-CM.DF["global"] = {}
+CM.DF["global"] = {minimap = {hide = false}}
 CM.privateVars = {}
 CM.privateVars["profile"] = {} -- Defaults
 
 CM.options = {name = addonName .. " " .. CM.ver, type = "group", args = {}}
-
-CM["RegisteredModules"] = {}
-CM["RegisteredInitialModules"] = {}
 
 Engine[1] = CM
 Engine[2] = L
@@ -142,102 +106,35 @@ CM.options.args = {
 }
 
 function CM:OnInitialize()
-    if not CMCharacterDB then CMCharacterDB = {} end
-
-    self.db = tcopy(self.DF.profile, true)
-    self.global = tcopy(self.DF.global, true)
-
-    if CMDB then
-        if CMDB.global then self:CopyTable(self.global, CMDB.global) end
-
-        local profileKey
-        if CMDB.profileKeys then
-            profileKey = CMDB.profileKeys[CM.playerName .. " - " ..
-                             CM.playerRealm]
-        end
-
-        if profileKey and CMDB.profiles and CMDB.profiles[profileKey] then
-            self:CopyTable(self.db, CMDB.profiles[profileKey])
-        end
-    end
-
-    self.private = tcopy(self.privateVars.profile, true)
-    if CMPrivateDB then
-        local profileKey
-        if CMPrivateDB.profileKeys then
-            profileKey = CMPrivateDB.profileKeys[CM.playerName .. " - " ..
-                             CM.playerRealm]
-        end
-
-        if profileKey and CMPrivateDB.profiles and
-            CMPrivateDB.profiles[profileKey] then
-            CM:CopyTable(self.private, CMPrivateDB.profiles[profileKey])
-        end
-    end
-
-    self:RegisterEvent("PLAYER_LOGIN", "Initialize")
-    self:InitializeInitialModules()
-
-    self:RegisterChatCommand("calmemo", "SlashCommand")
-    self:RegisterChatCommand("cm", "SlashCommand")
-end
-
-function CM:ProfileReset()
-    local profileKey
-    if CMPrivateDB.profileKeys then
-        profileKey = CMPrivateDB.profileKeys[self.playerName .. " - " ..
-                         self.playerRealm]
-    end
-
-    if profileKey and CMPrivateDB.profiles and CMPrivateDB.profiles[profileKey] then
-        CMPrivateDB.profiles[profileKey] = nil
-    end
-
-    CMCharacterDB = nil
-    ReloadUI()
-end
-
-function CM:UpdateAll()
     self.db = LibStub("AceDB-3.0"):New("CMDB", self.DF)
-    self.db.RegisterCallback(self, "OnProfileChanged", "UpdateAll")
-    self.db.RegisterCallback(self, "OnProfileCopied", "UpdateAll")
-    self.db.RegisterCallback(self, "OnProfileReset", "ProfileReset")
-    self.global = self.db.global
-end
-
-function CM:Initialize()
-    twipe(self.db)
-    twipe(self.global)
-    twipe(self.private)
-
-    self.db = LibStub("AceDB-3.0"):New("CMDB", self.DF)
-
-    self.db.RegisterCallback(self, "OnProfileChanged", "UpdateAll")
-    self.db.RegisterCallback(self, "OnProfileCopied", "UpdateAll")
-    self.db.RegisterCallback(self, "OnProfileReset", "ProfileReset")
-
-    self.charSettings =
-        LibStub("AceDB-3.0"):New("CMPrivateDB", self.privateVars)
+    self.charSettings = LibStub("AceDB-3.0"):New("CMPrivateDB",
+                                                 self.privateVars)
     self.private = self.charSettings.profile
     self.global = self.db.global
 
+    self.db.RegisterCallback(self, "OnProfileChanged", "UpdateAll")
+    self.db.RegisterCallback(self, "OnProfileCopied", "UpdateAll")
+    self.db.RegisterCallback(self, "OnProfileReset", "UpdateAll")
+
     LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_options",
-                                                  CM.options)
+                                                  self.options)
     local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_Profiles",
                                                   profiles)
-
-    CM:InitializeModules()
-    self.initialized = true
+    self.Frames.optionsFrame =
+        LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
+            addonName .. "_options", addonName)
+    self.Frames.optionsFrame.profiles =
+        LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
+            addonName .. "_Profiles", "Profiles", addonName)
 
     local LDB = LibStub("LibDataBroker-1.1")
     local LDBIcon = LibStub("LibDBIcon-1.0")
-
     local calMemoLDB = LDB:NewDataObject("CalMemo", {
         type = "launcher",
         text = "CalMemo",
         icon = "Interface\\AddOns\\CalMemo\\Media\\icon",
-        OnClick = function(_, button)
+        OnClick = function()
             Settings.OpenToCategory(CM.Frames.optionsFrame.name)
         end,
         OnTooltipShow = function(tooltip)
@@ -249,10 +146,36 @@ function CM:Initialize()
                 L["|cffeda55fRight-Click|r to open addon settings."], 1, 1, 1)
         end
     })
+    LDBIcon:Register("CalMemo", calMemoLDB, self.db.global.minimap)
 
-    LDBIcon:Register("CalMemo", calMemoLDB, CM.db.minimap)
+    for _, name in ipairs({"trainers", "crafting"}) do
+        local module = self:GetModule(name, true)
+        if module then
+            module:SetEnabledState(self.db.profile[name].enable)
+        end
+    end
 
-    CM:Print(L["Welcome to |cff0070deCalMemo|r "])
+    self:RegisterChatCommand("calmemo", "SlashCommand")
+    self:RegisterChatCommand("cm", "SlashCommand")
+end
+
+function CM:UpdateAll()
+    self.global = self.db.global
+    for _, name in ipairs({"trainers", "crafting"}) do
+        local module = self:GetModule(name, true)
+        local enabled = self.db.profile[name].enable
+        if module and module:IsEnabled() ~= enabled then
+            if enabled then
+                self:EnableModule(name)
+            else
+                self:DisableModule(name)
+            end
+        end
+
+        if module and enabled and module.RefreshProfile then
+            module:RefreshProfile()
+        end
+    end
 end
 
 function CM:SlashCommand(msg)
@@ -260,43 +183,6 @@ function CM:SlashCommand(msg)
         Settings.OpenToCategory(CM.Frames.optionsFrame.name)
     else
         CM:Print("no soup")
-    end
-end
-
-function CM:RegisterModule(name)
-    if self.initialized then
-        self:GetModule(name):Initialize()
-    else
-        self["RegisteredModules"][#self["RegisteredModules"] + 1] = name
-    end
-end
-
-function CM:RegisterInitialModule(name)
-    self["RegisteredInitialModules"][#self["RegisteredInitialModules"] + 1] =
-        name
-end
-
-function CM:InitializeInitialModules()
-    for _, module in pairs(CM["RegisteredInitialModules"]) do
-        local module = self:GetModule(module, true)
-        if module and module.Initialize then
-            local _, catch = pcall(module.Initialize, module)
-            if catch and GetCVarBool("scriptErrors") == 1 then
-                ScriptErrorsFrame_OnError(catch, false)
-            end
-        end
-    end
-end
-
-function CM:InitializeModules()
-    for _, module in pairs(CM["RegisteredModules"]) do
-        local module = self:GetModule(module)
-        if module.Initialize then
-            local _, catch = pcall(module.Initialize, module)
-            if catch and GetCVarBool("scriptErrors") == 1 then
-                ScriptErrorsFrame_OnError(catch, false)
-            end
-        end
     end
 end
 

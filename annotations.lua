@@ -3,8 +3,13 @@
 ---@class AceAddon-3.0
 ---@field Enable fun(self: table)
 ---@field Disable fun(self: table)
----@field NewModule fun(self: table, name: string, ...: string): table
----@field GetModule fun(self: table, name: string): table
+---@field EnableModule fun(self: AceAddon-3.0, name: string): boolean
+---@field DisableModule fun(self: AceAddon-3.0, name: string): boolean
+---@field SetEnabledState fun(self: AceAddon-3.0, state: boolean)
+---@field IsEnabled fun(self: AceAddon-3.0): boolean
+---@field GetName fun(self: AceAddon-3.0): string
+---@field NewModule fun(self: AceAddon-3.0, name: string, ...: string): AceAddon-3.0
+---@field GetModule fun(self: AceAddon-3.0, name: string, silent?: boolean): AceAddon-3.0|nil
 
 ---@class AceConsole-3.0
 ---@field RegisterChatCommand fun(self: table, command: string, func: string|function, persist?: boolean)

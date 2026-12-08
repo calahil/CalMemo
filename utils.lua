@@ -60,8 +60,8 @@ function CM:GetTaskIcon(struct)
         end
     end
 
-    if struct.subcategory == "CRAFT" or struct.itemID then
-        return GetItemIconByID(struct.itemID)
+    if type(struct.itemID) == "number" and struct.itemID > 0 then
+        return GetItemIconByID(struct.itemID) or CM.icons["DEFAULT"]
     end
     return CM.icons[struct.category] or CM.icons["DEFAULT"]
 end
@@ -71,7 +71,7 @@ end
 ----------
 
 function CM:Yell(msg)
-    if CM.db.showOnScreen then
+    if CM.db.profile.trainers.showOnScreen then
         UIErrorsFrame:AddMessage(msg, 1, 1, 1)
     else
         self:Print(msg)
