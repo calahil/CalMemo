@@ -1,6 +1,6 @@
-local _, cm = ...
+local CM, L = unpack(select(2, ...))
 
-cm.classTrainers = {
+CM.classTrainers = {
     [1457] = { -- Darnassus
 		[58713490] = { npc = 4087, class = "WARRIOR", side = "A", name = "Arias'ta Bladesinger" },
 		[58943535] = { npc = 7315, class = "WARRIOR", side = "A", name = "Darnath Bladesinger" },
@@ -172,7 +172,7 @@ cm.classTrainers = {
 	},
 }
 
-cm.profTrainers = {
+CM.profTrainers = {
     [1457] = { -- Darnassus
 		[54882402] = { npc = 4160, name = "Ainethil", side = "A", title = "Artisan Alchemist", prof = "ALCHEMY", tier = 3 },
 		[49032124] = { npc = 4210, name = "Alegorn", side = "A", title = "Cooking Trainer", prof = "COOKING", tier = 2 },

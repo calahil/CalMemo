@@ -1,13 +1,13 @@
-local addonName, cm = ...
+local addonName, Engine = ...
 
-cm.name = addonName
+---@class CalMemo : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0, AceTimer-3.0
+local CM = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0",
+                                            "AceEvent-3.0", "AceTimer-3.0")
 
----@class CalMemo : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0
-_G.CalMemo = LibStub("AceAddon-3.0"):NewAddon(cm.name, "AceConsole-3.0",
-                                              "AceEvent-3.0")
+local Locale = LibStub("AceLocale-3.0"):GetLocale(addonName, false)
 
-cm.strings = {}
-cm.craftCount = 1
+CM.strings = {}
+CM.craftCount = 1
 
 local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
@@ -15,9 +15,9 @@ local GetZoneText = GetZoneText
 local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
 
-local options = {
+CM.Options = {
     name = addonName,
-    handler = CalMemo,
+    handler = CM,
     type = "group",
     args = {
         msg = {
@@ -49,7 +49,7 @@ local defaults = {
     }
 }
 
-StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
+CM.StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
     text = "%s",
     button1 = OKAY,
     timeout = 0,
@@ -58,8 +58,11 @@ StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
     preferredIndex = 3
 }
 
-function CalMemo:Yell(msg)
-    if cm.db.showOnScreen then
+Engine[1] = CM
+Engine[2] = Locale
+
+function CM:Yell(msg)
+    if CM.db.showOnScreen then
         UIErrorsFrame:AddMessage(msg, 1, 1, 1)
     else
         self:Print(msg)
@@ -110,7 +113,7 @@ local function FindClosestTrainer(category)
     local candidates = {}
 
     -- 1. Check class trainers (data.category == p.class, e.g. "WARRIOR")
-    local classList = cm.classTrainerDB[mapID]
+    local classList = CM.classTrainerDB[mapID]
     if classList then
         for _, entry in ipairs(classList) do
             if entry.side == sideCode and not entry.kind and entry.class ==
@@ -120,7 +123,7 @@ local function FindClosestTrainer(category)
 
     -- 2. Check profession trainers (data.category == "ALCHEMY", "COOKING", etc.)
     if #candidates == 0 then
-        local profList = cm.profTrainerDB[mapID]
+        local profList = CM.profTrainerDB[mapID]
         if profList then
             local maxTier = 0
             for _, entry in ipairs(profList) do
@@ -157,9 +160,8 @@ end
 local function SetTrainerWaypoint(data)
     local trainer, mapID = FindClosestTrainer(data.category)
     if not trainer then
-        CalMemo:Yell(
-            "CalMemo: No matching trainer for " .. tostring(data.memo) ..
-                " in this city.")
+        CM:Yell("CalMemo: No matching trainer for " .. tostring(data.memo) ..
+                    " in this city.")
         return
     end
 
@@ -178,34 +180,34 @@ local function SetTrainerWaypoint(data)
     -- 2. Fallback to HereBeDragons-Pins-2.0 (Classic Era)
     local HBDPins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
     if HBDPins then
-        if not cm.worldPin then
-            cm.worldPin = CreateFrame("Frame", nil, UIParent)
-            cm.worldPin:SetSize(20, 20)
-            cm.worldPin.tex = cm.worldPin:CreateTexture(nil, "OVERLAY")
-            cm.worldPin.tex:SetAllPoints()
+        if not CM.worldPin then
+            CM.worldPin = CreateFrame("Frame", nil, UIParent)
+            CM.worldPin:SetSize(20, 20)
+            CM.worldPin.tex = CM.worldPin:CreateTexture(nil, "OVERLAY")
+            CM.worldPin.tex:SetAllPoints()
 
-            cm.minimapPin = CreateFrame("Frame", nil, UIParent)
-            cm.minimapPin:SetSize(16, 16)
-            cm.minimapPin.tex = cm.minimapPin:CreateTexture(nil, "OVERLAY")
-            cm.minimapPin.tex:SetAllPoints()
+            CM.minimapPin = CreateFrame("Frame", nil, UIParent)
+            CM.minimapPin:SetSize(16, 16)
+            CM.minimapPin.tex = CM.minimapPin:CreateTexture(nil, "OVERLAY")
+            CM.minimapPin.tex:SetAllPoints()
         end
 
-        local icon = CalMemo:GetTaskIcon(data)
-        cm.worldPin.tex:SetTexture(icon)
-        cm.minimapPin.tex:SetTexture(icon)
-        cm.worldPin:Show()
-        cm.minimapPin:Show()
+        local icon = CM:GetTaskIcon(data)
+        CM.worldPin.tex:SetTexture(icon)
+        CM.minimapPin.tex:SetTexture(icon)
+        CM.worldPin:Show()
+        CM.minimapPin:Show()
 
         HBDPins:RemoveAllWorldMapIcons("CalMemo")
         HBDPins:RemoveAllMinimapIcons("CalMemo")
-        HBDPins:AddWorldMapIconMap("CalMemo", cm.worldPin, mapID, trainer.x,
+        HBDPins:AddWorldMapIconMap("CalMemo", CM.worldPin, mapID, trainer.x,
                                    trainer.y)
-        HBDPins:AddMinimapIconMap("CalMemo", cm.minimapPin, mapID, trainer.x,
+        HBDPins:AddMinimapIconMap("CalMemo", CM.minimapPin, mapID, trainer.x,
                                   trainer.y, true, true)
 
     end
-    CalMemo:Yell(string.format("CalMemo: %s is at %.1f, %.1f", trainer.name,
-                               trainer.x * 100, trainer.y * 100))
+    CM:Yell(string.format("CalMemo: %s is at %.1f, %.1f", trainer.name,
+                          trainer.x * 100, trainer.y * 100))
 end
 
 local function GetTargetNpcID()
@@ -227,7 +229,7 @@ trainerWatcher:SetScript("OnEvent", function()
     local mapID = C_Map.GetBestMapForUnit("player")
     local matchedCategory = nil
 
-    for _, tbl in ipairs({cm.classTrainerDB[mapID], cm.profTrainerDB[mapID]}) do
+    for _, tbl in ipairs({CM.classTrainerDB[mapID], CM.profTrainerDB[mapID]}) do
         if tbl then
             for _, entry in ipairs(tbl) do
                 if entry.npc == npcID then
@@ -241,14 +243,14 @@ trainerWatcher:SetScript("OnEvent", function()
 
     -- Remove matching memo and clear active pins
     if matchedCategory then
-        for i = #cm.db.memos, 1, -1 do
-            if cm.db.memos[i].category == matchedCategory then
-                CalMemo:Yell("Task: '" .. cm.db.memos[i].memo .. "' is complete")
-                table.remove(cm.db.memos, i)
+        for i = #CM.db.memos, 1, -1 do
+            if CM.db.memos[i].category == matchedCategory then
+                CM:Yell("Task: '" .. CM.db.memos[i].memo .. "' is complete")
+                table.remove(CM.db.memos, i)
             end
         end
-        cm.mainFrame.db:Flush()
-        cm.mainFrame.db:InsertTable(cm.db.memos)
+        CM.mainFrame.db:Flush()
+        CM.mainFrame.db:InsertTable(CM.db.memos)
 
         if HBDPins then
             HBDPins:RemoveAllWorldMapIcons("CalMemo")
@@ -257,43 +259,44 @@ trainerWatcher:SetScript("OnEvent", function()
     end
 end)
 
-function CalMemo:GetMessage(info) return cm.db.message end
+function CalMemo:GetMessage(info) return CM.db.message end
 
-function CalMemo:SetMessage(info, value) cm.db.message = value end
+function CalMemo:SetMessage(info, value) CM.db.message = value end
 
-function CalMemo:IsShowOnScreen(info) return cm.db.showOnScreen end
+function CalMemo:IsShowOnScreen(info) return CM.db.showOnScreen end
 
-function CalMemo:ToggleShowOnScreen(info, value) cm.db.showOnScreen = value end
+function CalMemo:ToggleShowOnScreen(info, value) CM.db.showOnScreen = value end
 
 function CalMemo:OnInitialize()
 
     self.db = LibStub("AceDB-3.0"):New("CalMemoDB", defaults, true)
-    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_options", options)
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_options",
+                                                  CM.Options)
     self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
-                            cm.name .. "_options", cm.name)
+                            addonName .. "_options", addonName)
 
     local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
 
-    LibStub("AceConfig-3.0"):RegisterOptionsTable(cm.name .. "_Profiles",
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_Profiles",
                                                   profiles)
 
-    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(cm.name .. "_Profiles",
+    LibStub("AceConfigDialog-3.0"):AddToBlizOptions(addonName .. "_Profiles",
                                                     "Profiles", "CalMemo")
 
     self:RegisterChatCommand("calmemo", "SlashCommand")
     self:RegisterChatCommand("cm", "SlashCommand")
 
-    cm.db = self.db.profile
+    CM.db = self.db.profile
 
-    cm.profTrainerDB = CleanTrainerTable(cm.profTrainers)
-    cm.classTrainerDB = CleanTrainerTable(cm.classTrainers)
+    CM.profTrainerDB = CleanTrainerTable(CM.profTrainers)
+    CM.classTrainerDB = CleanTrainerTable(CM.classTrainers)
 
-    cm.mainFrame = CalMemo:Window(cm.name .. " Trainer List", "main",
-                                  SetTrainerWaypoint)
-    cm.taskFrame = CalMemo:Window(cm.name .. " Crafting List", "task",
-                                  function(data) return end)
+    CM.mainFrame = CM:Window(addonName .. " Trainer List", "main",
+                             SetTrainerWaypoint)
+    CM.taskFrame = CM:Window(addonName .. " Crafting List", "task",
+                             function(data) return end)
 
-    cm.taskFrame:Show()
+    CM.taskFrame:Show()
 
     local LDB = LibStub("LibDataBroker-1.1")
     local LDBIcon = LibStub("LibDBIcon-1.0")
@@ -304,13 +307,13 @@ function CalMemo:OnInitialize()
         icon = "Interface\\AddOns\\CalMemo\\Media\\icon",
         OnClick = function(_, button)
             if button == "LeftButton" then
-                if cm.mainFrame:IsShown() then
-                    cm.mainFrame:Hide()
+                if CM.mainFrame:IsShown() then
+                    CM.mainFrame:Hide()
                 else
-                    cm.mainFrame:Show()
+                    CM.mainFrame:Show()
                 end
             elseif button == "RightButton" then
-                Settings.OpenToCategory(self.optionsFrame.name)
+                Settings.OpenToCategory(CM.optionsFrame.name)
             end
         end,
         OnTooltipShow = function(tooltip)
@@ -323,60 +326,58 @@ function CalMemo:OnInitialize()
         end
     })
 
-    LDBIcon:Register("CalMemo", calMemoLDB, cm.db.minimap)
+    LDBIcon:Register("CalMemo", calMemoLDB, CM.db.minimap)
 
-    self:Print(cm.name, "Loaded!")
+    CM:Print(CM.name, "Loaded!")
 end
 
-function CalMemo:OnEnable()
+function CM:OnEnable()
 
-    CalMemo:LoadVars()
+    CM:LoadVars()
 
-    for k, v in pairs(cm.blizzUI) do
-        for index, value in ipairs(v) do CalMemo:BlizzUI_Button(value) end
+    for k, v in pairs(CM.blizzUI) do
+        for index, value in ipairs(v) do CM:BlizzUI_Button(value) end
     end
-    self:RegisterEvent("ZONE_CHANGED", "OnZoneChanged")
-    self:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
-    self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
-    self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneChanged")
-    --[[ self:RegisterEvent("BAG_UPDATE_DELAYED", "RefreshVisibleTreeNodes")
-    self:RegisterEvent("BANKFRAME_OPENED", "RefreshVisibleTreeNodes")
-    self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "RefreshVisibleTreeNodes") ]]
+    CM:RegisterEvent("ZONE_CHANGED", "OnZoneChanged")
+    CM:RegisterEvent("ZONE_CHANGED_INDOORS", "OnZoneChanged")
+    CM:RegisterEvent("ZONE_CHANGED_NEW_AREA", "OnZoneChanged")
+    CM:RegisterEvent("PLAYER_ENTERING_WORLD", "OnZoneChanged")
+    --[[ CM:RegisterEvent("BAG_UPDATE_DELAYED", "RefreshVisibleTreeNodes")
+    CM:RegisterEvent("BANKFRAME_OPENED", "RefreshVisibleTreeNodes")
+    CM:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", "RefreshVisibleTreeNodes") ]]
 end
 
-function CalMemo:OnDisable() end
+function CM:OnDisable() end
 
-function CalMemo:SlashCommand(msg)
+function CM:SlashCommand(msg)
     if not msg or msg:trim() == "" then
-        Settings.OpenToCategory(self.optionsFrame.name)
+        Settings.OpenToCategory(CM.optionsFrame.name)
     elseif msg == "show" then
-        cm.mainFrame:Show()
+        CM.mainFrame:Show()
     elseif msg == "clearMemos" then
-        CalMemo:Print("Clearing the Memos DB")
-        cm.db.memos = table.wipe(cm.db.memos)
-        cm.memos:Flush()
+        CM:Print("Clearing the Memos DB")
         -- ReloadUI()
     else
-        self:Print("no soup")
+        CM:Print("no soup")
     end
 end
 
-function CalMemo:OnZoneChanged()
+function CM:OnZoneChanged()
     local zone = GetZoneText()
     local subzone = GetSubZoneText()
     local bindLocation = GetBindLocation()
 
     local mapID = C_Map.GetBestMapForUnit("player")
 
-    if mapID and cm.profTrainerDB[mapID] then
-        if cm.memos and cm.memos:GetSize() > 0 then cm.mainFrame:Show() end
+    if mapID and CM.profTrainerDB[mapID] then
+        if CM.memos and CM.memos:GetSize() > 0 then CM.mainFrame:Show() end
     end
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
     if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
-        CalMemo:Yell(cm.db.message)
+        CM:Yell(CM.db.message)
     else
-        self:Print("You have changed zones!", zone, subzone)
+        CM:Print("You have changed zones!", zone, subzone)
     end
 end
 

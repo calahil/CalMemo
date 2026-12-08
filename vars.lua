@@ -1,4 +1,4 @@
-local _, cm = ...
+local CM, L = unpack(select(2, ...))
 
 local GetProfessions = GetProfessions
 local GetProfessionInfo = GetProfessionInfo
@@ -6,7 +6,7 @@ local UnitName = UnitName
 local UnitClass = UnitClass
 local UnitRace = UnitRace
 
-cm.icons = {
+CM.icons = {
     --[[ Professions ]]
     ["ALCHEMY"] = 136240, --[[ Trade_Alchemy ]]
     ["BLACKSMITHING"] = 136241, --[[ Trade_BlackSmithing ]]
@@ -39,7 +39,7 @@ cm.icons = {
     ["DEFAULT"] = 134400 --[[ INV_Misc_QuestionMark ]]
 }
 
-function CalMemo:LoadVars()
+function CM:LoadVars()
     local prof1, prof2 = GetProfessions()
 
     local profName1 = prof1 and string.upper(GetProfessionInfo(prof1)) or
@@ -54,7 +54,7 @@ function CalMemo:LoadVars()
     p.prof1 = profName1
     p.prof2 = profName2
 
-    cm.strings = {
+    CM.strings = {
         ["Spellbook"] = "Go to the " .. UnitClass("player") .. " trainer",
         ["Profession1"] = "Go to your " .. GetProfessionInfo(prof1) .. " trainer",
         ["Profession2"] = "Go to your " .. GetProfessionInfo(prof2) .. " trainer",
@@ -64,12 +64,12 @@ function CalMemo:LoadVars()
 
     }
 
-    cm.blizzUI = {
+    CM.blizzUI = {
         ["spells"] = {
             {
                 ["addon"] = "Blizzard_PlayerSpells",
                 ["frame"] = "PlayerSpellsFrame.SpellBookFrame",
-                ["memo"] = cm.strings["Spellbook"],
+                ["memo"] = CM.strings["Spellbook"],
                 ["category"] = p.class,
                 ["offset"] = {-18, -64}
             }
@@ -78,44 +78,35 @@ function CalMemo:LoadVars()
             {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession1",
-                ["memo"] = cm.strings["Profession1"],
+                ["memo"] = CM.strings["Profession1"],
                 ["category"] = p.prof1,
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.PrimaryProfession2",
-                ["memo"] = cm.strings["Profession2"],
+                ["memo"] = CM.strings["Profession2"],
                 ["category"] = p.prof2,
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession1",
-                ["memo"] = cm.strings["Profession3"],
+                ["memo"] = CM.strings["Profession3"],
                 ["category"] = "COOKING",
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession2",
-                ["memo"] = cm.strings["Profession4"],
+                ["memo"] = CM.strings["Profession4"],
                 ["category"] = "FISHING",
                 ["offset"] = {-7, -6}
             }, {
                 ["addon"] = "Blizzard_Professions",
                 ["frame"] = "ProfessionsFrame.BookPage.ProfessionsContentFrame.SecondaryProfession3",
-                ["memo"] = cm.strings["Profession5"],
+                ["memo"] = CM.strings["Profession5"],
                 ["category"] = "FIRSTAID",
                 ["offset"] = {-7, -6}
             }
         },
-        ["crafting"] = {
-            {
-                ["addon"] = "Blizzard_Professions",
-                ["frame"] = "ProfessionsFrame.CraftingPage.SchematicForm",
-                ["memo"] = cm.strings["Crafting"],
-                ["category"] = "DEFAULT",
-                ["offset"] = {-7, -6}
-            },
-        }
     }
 
 end

@@ -1,4 +1,4 @@
-local _, cm = ...
+local CM, L = unpack(select(2, ...))
 
 local activeCraftTask
 local activeCraftCount = 0
@@ -16,7 +16,7 @@ craftEvents:SetScript("OnEvent", function(_, _, unit, _, spellID)
         activeCraftTask = nil
         activeCraftCount = 0
         activeCraftQty = 0
-        CalMemo:RemoveTask(task) -- already announces completion
+        CM:RemoveTask(task) -- already announces completion
     else
         local link = C_Spell.GetSpellLink(task.recipeID) or task.category
         print(("Crafted %s (%d/%d)"):format(link, activeCraftCount,
@@ -67,7 +67,7 @@ local function TryCraftPendingRecipe(pending)
 
     pending.data.craftReady = true
 
-    cm.taskFrame.scrollView:ForEachFrame(function(row)
+    CM.taskFrame.scrollView:ForEachFrame(function(row)
         if row:GetData() == pending.data then
             row.CraftBtn:Show()
             return true
@@ -165,46 +165,46 @@ local function PurgeTask(provider, task)
     if node then provider:Remove(node) end
 end
 
-function CalMemo:AddTask(struct)
-    for i = #cm.db.tasks, 1, -1 do
-        if cm.db.tasks[i].category == struct.category then
+function CM:AddTask(struct)
+    for i = #CM.db.tasks, 1, -1 do
+        if CM.db.tasks[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
                              "You already added this Task.")
             return
         end
     end
 
-    cm.db.tasks[#cm.db.tasks + 1] = struct
-    InsertTask(cm.taskFrame.db, struct)
-    CalMemo:Yell("Task Added!")
+    CM.db.tasks[#CM.db.tasks + 1] = struct
+    InsertTask(CM                                                                                                                                                                                       .taskFrame.db, struct)
+    CM:Yell("Task Added!")
 end
 
-function CalMemo:RemoveTask(struct)
-    for i = #cm.db.tasks, 1, -1 do
-        if cm.db.tasks[i].category == struct.category then
-            table.remove(cm.db.tasks, i)
+function CM:RemoveTask(struct)
+    for i = #CM.db.tasks, 1, -1 do
+        if CM.db.tasks[i].category == struct.category then
+            table.remove(CM.db.tasks, i)
         end
     end
 
-    PurgeTask(cm.taskFrame.db, struct)
-    CalMemo:Yell("Task Completed!")
+    PurgeTask(CM.taskFrame.db, struct)
+    CM:Yell("Task Completed!")
 end
 
-function CalMemo:AddMemo(struct)
-    for i = #cm.db.memos, 1, -1 do
-        if cm.db.memos[i].category == struct.category then
+function CM:AddMemo(struct)
+    for i = #CM.db.memos, 1, -1 do
+        if CM.db.memos[i].category == struct.category then
             StaticPopup_Show("CALMEMO_INFO_DIALOG",
                              "You already added this Memo.")
             return
         end
     end
 
-    cm.db.memos[#cm.db.memos + 1] = struct
-    cm.mainFrame.db:Insert(struct)
-    CalMemo:Yell("Memo Added!")
+    CM.db.memos[#CM.db.memos + 1] = struct
+    CM.mainFrame.db:Insert(struct)
+    CM:Yell("Memo Added!")
 end
 
-function CalMemo:Window(name, type, callback)
+function CM:Window(name, type, callback)
     --[[ Main Frame ]]
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
@@ -267,11 +267,11 @@ function CalMemo:Window(name, type, callback)
             end
 
             --[[ Bind task data and local icon ]]
-            local iconID = CalMemo:GetTaskIcon(data)
+            local iconID = CM:GetTaskIcon(data)
             row.Icon:SetTexture(iconID)
             row.Text:SetText(data.memo)
 
-            row.tooltipTitle = cm.name
+            row.tooltipTitle = CM.name
             row.tooltipText = {data.memo}
             row:SetScript("OnEnter", OnButtonEnter)
             row:SetScript("OnLeave", OnButtonLeave)
@@ -282,7 +282,7 @@ function CalMemo:Window(name, type, callback)
 
         f.db = CreateDataProvider()
 
-        if #cm.db.memos > 0 then f.db:InsertTable(cm.db.memos) end
+        if #CM.db.memos > 0 then f.db:InsertTable(CM.db.memos) end
         f.scrollView:SetDataProvider(f.db)
         f:Hide()
 
@@ -331,7 +331,7 @@ function CalMemo:Window(name, type, callback)
             end
 
             --[[ Bind task data and local icon ]]
-            local iconID = CalMemo:GetTaskIcon(data)
+            local iconID = CM:GetTaskIcon(data)
             row.Icon:SetTexture(iconID)
             if data.isParent then
                 row.Btn:ClearAllPoints()
@@ -411,7 +411,7 @@ function CalMemo:Window(name, type, callback)
 
             row.CraftBtn:SetShown(data.isParent and data.craftReady == true)
 
-            row.tooltipTitle = cm.name
+            row.tooltipTitle = CM.name
             row.tooltipText = {
                 data.memo, " ", "|cffeda55fLeft-Click|r to craft item(s)."
             }
@@ -423,7 +423,7 @@ function CalMemo:Window(name, type, callback)
                                                   f.scrollView)
 
         f.db = CreateTreeDataProvider()
-        for _, task in ipairs(cm.db.tasks) do InsertTask(f.db, task) end
+        for _, task in ipairs(CM.db.tasks) do InsertTask(f.db, task) end
         f.scrollView:SetDataProvider(f.db)
     end
 
