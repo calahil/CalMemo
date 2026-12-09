@@ -71,11 +71,23 @@ CM.DF["profile"] = {
     debug = {enable = false},
     trainers = {enable = true, message = "Welcome Home!", showOnScreen = true},
     crafting = {enable = true},
+    farming = {enable = true},
     player = {prof1 = "", prof2 = ""},
     memos = {},
     tasks = {}
 }
-CM.DF["global"] = {minimap = {hide = false}}
+CM.DF["global"] = {
+    minimap = {hide = false},
+    farming = {
+        schemaVersion = 1,
+        nextSessionID = 1,
+        sessions = {},
+        activeSessionID = nil,
+        ignoredItems = {},
+        items = {},
+        zones = {}
+    }
+}
 CM.privateVars = {}
 CM.privateVars["profile"] = {} -- Defaults
 
@@ -158,7 +170,7 @@ function CM:OnInitialize()
     })
     LDBIcon:Register("CalMemo", calMemoLDB, self.db.global.minimap)
 
-    for _, name in ipairs({"trainers", "crafting"}) do
+    for _, name in ipairs({"trainers", "crafting", "farming"}) do
         local module = self:GetModule(name, true)
         if module then
             module:SetEnabledState(self.db.profile[name].enable)
@@ -171,7 +183,7 @@ end
 
 function CM:UpdateAll()
     self.global = self.db.global
-    for _, name in ipairs({"trainers", "crafting"}) do
+    for _, name in ipairs({"trainers", "crafting", "farming"}) do
         local module = self:GetModule(name, true)
         local enabled = self.db.profile[name].enable
         if module and module:IsEnabled() ~= enabled then
@@ -189,10 +201,18 @@ function CM:UpdateAll()
 end
 
 function CM:SlashCommand(msg)
-    if not msg or msg:trim() == "" then
+    local command = msg and msg:trim():lower() or ""
+    if command == "" then
         Settings.OpenToCategory(CM.Frames.optionsFrame.name)
+    elseif command == "farm" or command == "farming" then
+        local module = self:GetModule("farming", true)
+        if module and module:IsEnabled() then
+            module:OpenWindow()
+        else
+            self:Print(L["Enable the Farming module to open its window."])
+        end
     else
-        CM:Print("no soup")
+        CM:Print(L["Use /cm farm to open the farming window."])
     end
 end
 

@@ -13,6 +13,15 @@ local RECIPE_SELECTED_EVENT =
 
 CM.craftCount = 1
 
+StaticPopupDialogs["CALMEMO_FARM_ADVICE"] = {
+    text = "%s",
+    button1 = OKAY,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3
+}
+
 CM.options.args.crafting = {
         type = "group",
         name = L["Crafting Module"],
@@ -131,6 +140,45 @@ local function GetSelectedRecipeDetails()
     return result
 end
 
+local function ShowFarmingSuggestions(details, craftQty)
+    local farming = CM:GetModule("farming", true)
+    if not farming or not farming:IsEnabled() then return end
+
+    local lines = {}
+    for _, reagent in ipairs(details.reagents) do
+        if type(reagent.itemID) == "number" and reagent.itemID > 0 then
+            local required = reagent.count * craftQty
+            local owned = C_Item.GetItemCount(reagent.itemID, true, false, true) or
+                         0
+            local shortage = math.max(0, required - owned)
+            if shortage > 0 then
+                local best = farming:GetBestLocation(reagent.itemID)
+                if best then
+                    local provisional = best.provisional and
+                                            L[" (provisional)"] or ""
+                    lines[#lines + 1] = L["%s: need %d more. Best observed: %s (%.1f/hour, %d found over %s in %d sessions)%s"]:format(
+                                            reagent.name, shortage,
+                                            best.zoneName, best.perHour,
+                                            best.count,
+                                            SecondsToTime(best.observedSeconds),
+                                            best.sessionCount, provisional)
+                else
+                    lines[#lines + 1] = L["%s: need %d more. %s"]:format(
+                                            reagent.name, shortage,
+                                            L["No CalMemo location history yet."])
+                end
+            end
+        end
+    end
+
+    if #lines > 0 then
+        local title = L["Farming suggestions for %s"]:format(
+                          details.recipeName)
+        StaticPopup_Show("CALMEMO_FARM_ADVICE",
+                         title .. "\n\n" .. table.concat(lines, "\n"))
+    end
+end
+
 local function SetupProfessionQueueControls()
     if not TSM:IsEnabled() then return end
 
@@ -239,6 +287,9 @@ local function SetupProfessionQueueControls()
         print(string.format("Queued %dx %s", qty, details.recipeName))
         for i, r in ipairs(details.reagents) do
             local totalNeeded = r.count * qty
+            local collected = r.itemID and
+                                  C_Item.GetItemCount(r.itemID, true, false,
+                                                      true) or 0
             print(string.format("  - %dx %s (ID: %d)", totalNeeded, r.name,
                                 r.itemID or 0))
             mats[i] = {
@@ -246,8 +297,8 @@ local function SetupProfessionQueueControls()
                 ["itemID"] = r.itemID or 0,
                 ["total"] = totalNeeded,
                 ["unitsPerRecipe"] = r.count,
-                ["collected"] = r.itemID and
-                    C_Item.GetItemCount(r.itemID, true, false, true) or 0
+                ["collected"] = collected,
+                ["shortage"] = math.max(0, totalNeeded - collected)
             }
         end
         local task = {
@@ -262,6 +313,7 @@ local function SetupProfessionQueueControls()
             ["data"] = mats
         }
         AddCraftTask(task)
+        ShowFarmingSuggestions(details, qty)
     end)
 
     bar:SetShown(TSM:IsEnabled())
