@@ -134,8 +134,18 @@ function CM:OnInitialize()
         type = "launcher",
         text = "CalMemo",
         icon = "Interface\\AddOns\\CalMemo\\Media\\icon",
-        OnClick = function()
-            Settings.OpenToCategory(CM.Frames.optionsFrame.name)
+        OnClick = function(self, button)
+            if button == "LeftButton" then
+                if not CM.Frames.trainerFrame then return end
+
+                if CM.Frames.trainerFrame:IsShown() then
+                    CM.Frames.trainerFrame:Hide()
+                else
+                    CM.Frames.trainerFrame:Show()
+                end
+            elseif button == "RightButton" then
+                Settings.OpenToCategory(CM.Frames.optionsFrame.name)
+            end
         end,
         OnTooltipShow = function(tooltip)
             tooltip:AddLine(L["CalMemo"])

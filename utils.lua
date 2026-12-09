@@ -3,49 +3,43 @@ local CM, L, V, P, G = unpack(select(2, ...))
 -- Table Functions --
 ---------------------
 function CM:CopyTable(currentTable, defaultTable)
-	if type(currentTable) ~= "table" then currentTable = {} end
-	
-	if type(defaultTable) == "table" then
-		for option, value in pairs(defaultTable) do
-			if type(value) == "table" then
-				value = self:CopyTable(currentTable[option], value)
-			end
-			
-			currentTable[option] = value			
-		end
-	end
-	
-	return currentTable
+    if type(currentTable) ~= "table" then currentTable = {} end
+
+    if type(defaultTable) == "table" then
+        for option, value in pairs(defaultTable) do
+            if type(value) == "table" then
+                value = self:CopyTable(currentTable[option], value)
+            end
+
+            currentTable[option] = value
+        end
+    end
+
+    return currentTable
 end
 
 function CM:tcount(table)
-	local n = 0
-	for _ in pairs(table) do
-		n = n + 1
-	end
-	return n
+    local n = 0
+    for _ in pairs(table) do n = n + 1 end
+    return n
 end
 
 -- tremovebyval: remove a table row given its value
 function CM:tremovebyval(tab, val)
-	local counter = 1
-	for k, v in pairs(tab) do
-		if k == val then
-			table.remove(tab, counter)
-			return true
-		end
-		counter = counter +  1
-	end
-	return false
+    local counter = 1
+    for k, v in pairs(tab) do
+        if k == val then
+            table.remove(tab, counter)
+            return true
+        end
+        counter = counter + 1
+    end
+    return false
 end
- 
+
 function CM:CheckTable(t, val)
-	for i, v in ipairs(t) do
-		if v == val then
-			return true
-		end
-	end
-	return false
+    for i, v in ipairs(t) do if v == val then return true end end
+    return false
 end
 
 -----------
@@ -67,6 +61,13 @@ function CM:GetTaskIcon(struct)
 end
 
 ----------
+-- Math --
+----------
+function CM:IsEven(n)
+  return n % 2 == 0
+end
+
+----------
 -- Yell --
 ----------
 
@@ -78,6 +79,8 @@ function CM:Yell(msg)
     end
 end
 
+local MinimizedSize = 40
+local function IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
 ---------------------
 -- Frame Functions --
 ---------------------
@@ -85,10 +88,12 @@ function CM:Window(name)
     --[[ Main Frame ]]
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
-    f:SetSize(340, 440)
+    f.DefaultSize = {width = 340, height = 440}
+    f:SetSize(f.DefaultSize.width, MinimizedSize)
     f:SetPoint("TOPLEFT")
     f:SetMovable(true)
     f:EnableMouse(true)
+    f:SetFrameStrata("DIALOG")
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self, button) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
@@ -111,6 +116,42 @@ function CM:Window(name)
     f.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
     f.scrollBar:SetPoint("TOPLEFT", f.scrollBox, "TOPRIGHT", -22, 26)
     f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
+
+    local btn = CreateFrame("Frame", nil, f,
+                            "MaximizeMinimizeButtonFrameTemplate")
+
+    btn:SetSize(20, 20)
+    btn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -32, -1)
+    btn:SetOnMaximizedCallback(function(self)
+        local f = self:GetParent()
+        if not f then
+            print("Error: parent frame not found")
+            return
+        end
+
+        parchment:Show()
+        f.scrollBox:Show()
+        f.scrollBar:Show()
+        f:SetSize(f.DefaultSize.width, f.DefaultSize.height)
+    end)
+    btn:SetOnMinimizedCallback(function(self)
+        local f = self:GetParent()
+        if not f then
+            print("Error: parent frame not found")
+            return
+        end
+
+        parchment:Hide()
+        f.scrollBox:Hide()
+        f.scrollBar:Hide()
+        f:SetSize(f.DefaultSize.width, MinimizedSize)
+    end)
+
+    if IsMaximized(f) then
+        btn:Maximize()
+    else
+        btn:Minimize()
+    end
 
     return f
 end

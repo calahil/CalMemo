@@ -4,6 +4,26 @@ local TM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 
 local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
+
+StaticPopupDialogs["CALMEMO_TRAINER"] = {
+    text = "You just leveled up and have spells to learn! Do you want to set a reminder to see a trainer?",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(self, data, data2)
+        CM:AddMemo(CM.blizzUI.spells[1])
+        print("User clicked Yes!")
+    end,
+    OnCancel = function(self, data, reason)
+        if reason == "clicked" then
+            print("User clicked No!")
+        end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3, -- Helps prevent UI taint with Blizzard popups
+}
+
 CM.trainerButtons = {}
 
 CM.options.args.trainers = {
@@ -156,8 +176,8 @@ local function SetTrainerWaypoint(data)
     end
 
     -- 1. Route to TomTom if installed
-    if TomTom then
-        TomTom:AddWaypoint(mapID, trainer.x, trainer.y, {
+    if _G["TomTom"] then
+        _G["TomTom"] :AddWaypoint(mapID, trainer.x, trainer.y, {
             title = trainer.name ..
                 (trainer.title and (" (" .. trainer.title .. ")") or ""),
             persistent = false,
@@ -241,9 +261,7 @@ trainerWatcher:SetScript("OnEvent", function()
     local classList = CM.classTrainerDB[mapID]
     local professionList = CM.profTrainerDB[mapID]
     if classList then trainerLists[#trainerLists + 1] = classList end
-    if professionList then
-        trainerLists[#trainerLists + 1] = professionList
-    end
+    if professionList then trainerLists[#trainerLists + 1] = professionList end
 
     for _, list in ipairs(trainerLists) do
         for _, entry in ipairs(list) do
@@ -259,7 +277,8 @@ trainerWatcher:SetScript("OnEvent", function()
     if matchedCategory then
         for i = #CM.db.profile.memos, 1, -1 do
             if CM.db.profile.memos[i].category == matchedCategory then
-                CM:Yell("Task: '" .. CM.db.profile.memos[i].memo .. "' is complete")
+                CM:Yell("Task: '" .. CM.db.profile.memos[i].memo ..
+                            "' is complete")
                 table.remove(CM.db.profile.memos, i)
             end
         end
@@ -276,20 +295,6 @@ trainerWatcher:SetScript("OnEvent", function()
         UpdateTrainerFrameVisibility()
     end
 end)
-
-local function OnZoneChanged()
-    local zone = GetZoneText()
-    local subzone = GetSubZoneText()
-    local bindLocation = GetBindLocation()
-    UpdateTrainerFrameVisibility()
-
-    --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
-    if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
-        CM:Yell(CM.db.profile.trainers.message)
-    else
-        CM:Print(L["You have changed zones!"], zone, subzone)
-    end
-end
 
 local function BlizzUI_Button(struct)
     local function CreateButton()
@@ -352,16 +357,14 @@ local function BlizzUI_Button(struct)
         CM.trainerButtons[#CM.trainerButtons + 1] = parent.CalMemoButton
 
         parent.CalMemoButton:SetShown(TM:IsEnabled() and
-                                      CM.db.profile.trainers.enable)
+                                          CM.db.profile.trainers.enable)
     end
 
     EventUtil.ContinueOnAddOnLoaded(struct.addon, CreateButton)
 end
 
 local function SetTrainerButtonsShown(shown)
-    for _, button in ipairs(CM.trainerButtons) do
-        button:SetShown(shown)
-    end
+    for _, button in ipairs(CM.trainerButtons) do button:SetShown(shown) end
 end
 
 local function OnButtonEnter(self)
@@ -427,7 +430,9 @@ local function SetupWindow(frame)
 
     frame.db = CreateDataProvider()
 
-    if #CM.db.profile.memos > 0 then frame.db:InsertTable(CM.db.profile.memos) end
+    if #CM.db.profile.memos > 0 then
+        frame.db:InsertTable(CM.db.profile.memos)
+    end
     frame.scrollView:SetDataProvider(frame.db)
     frame:Hide()
 end
@@ -446,12 +451,33 @@ local function Initialize()
     end
 
     for _, group in pairs(CM.blizzUI) do
-        for _, struct in ipairs(group) do
-            BlizzUI_Button(struct)
-        end
+        for _, struct in ipairs(group) do BlizzUI_Button(struct) end
     end
 
     TM.initialized = true
+end
+
+local function OnZoneChanged(self, event, ...)
+    local zone = GetZoneText()
+    local subzone = GetSubZoneText()
+    local bindLocation = GetBindLocation()
+    UpdateTrainerFrameVisibility()
+
+    --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
+    if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
+        CM:Yell(CM.db.profile.trainers.message)
+    else
+        CM:Print(L["You have changed zones!"], zone, subzone)
+    end
+end
+
+local function OnLevelChanged(self, event, ...)
+    local _, _, newLevel = ...
+
+    local level = tonumber(newLevel) or UnitLevel("player")
+    if CM:IsEven(level) then
+        StaticPopup_Show("CALMEMO_TRAINER")
+    end
 end
 
 function TM:OnEnable()
@@ -459,10 +485,18 @@ function TM:OnEnable()
     SetTrainerButtonsShown(CM.db.profile.trainers.enable)
 
     local frame = CM.Frames.trainerFrame
-    frame:RegisterEvent("ZONE_CHANGED", OnZoneChanged)
-    frame:RegisterEvent("ZONE_CHANGED_INDOORS", OnZoneChanged)
-    frame:RegisterEvent("ZONE_CHANGED_NEW_AREA", OnZoneChanged)
-    frame:RegisterEvent("PLAYER_ENTERING_WORLD", OnZoneChanged)
+    frame:RegisterEvent("ZONE_CHANGED")
+    frame:RegisterEvent("ZONE_CHANGED_INDOORS")
+    frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    frame:RegisterEvent("PLAYER_LEVEL_UP")
+    frame:SetScript("OnEvent", function(self, event, ...)
+        if event == "PLAYER_LEVEL_UP" then
+            OnLevelChanged(self, event, ...)
+        else
+            OnZoneChanged(self, event, ...)
+        end
+    end)
     trainerWatcher:RegisterEvent("TRAINER_SHOW")
     trainerWatcher:RegisterEvent("GOSSIP_SHOW")
     UpdateTrainerFrameVisibility()

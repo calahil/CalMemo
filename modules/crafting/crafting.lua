@@ -437,6 +437,8 @@ end
 local function OnButtonLeave(self) GameTooltip:Hide() end
 
 local function SetupWindow(frame)
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", 344,0)
     frame.scrollView = CreateScrollBoxListTreeListView(20)
     frame.scrollView:SetElementExtent(28)
 

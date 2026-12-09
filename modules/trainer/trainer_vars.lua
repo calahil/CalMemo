@@ -80,7 +80,10 @@ function CM:LoadTrainerVars()
         professions = professionButtons
     }
 
-    CM.classTrainers = {
+    CM:LoadClassTrainers()
+    CM:LoadProfTrainers()
+    
+    --[[ CM.classTrainers = {
         [1457] = { -- Darnassus
             [58713490] = {
                 npc = 4087,
@@ -2180,7 +2183,7 @@ function CM:LoadTrainerVars()
                 prof = "COOKING"
             } -- TODO: rank unknown (new in Forever?)
         }
-    }
+    } ]]
 
     CM.varsLoaded = true
 end
