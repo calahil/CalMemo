@@ -579,7 +579,7 @@ function FM:Initialize()
         frame.viewMode = frame.viewMode == "items" and "sessions" or "items"
         self:RefreshWindow()
     end)
-    --test comment
+
     frame.scroll = CreateFrame("ScrollFrame", nil, frame,
                                "UIPanelScrollFrameTemplate")
     frame.scroll:SetPoint("TOPLEFT", frame.sessionButton, "BOTTOMLEFT", -2, -10)
