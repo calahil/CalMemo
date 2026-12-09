@@ -391,24 +391,29 @@ local function ParseLootMessage(message)
     return itemID, GetItemName(itemID, link), quantity
 end
 
-local function GetSortedItems(data)
+local function GetSortedItems(data, ignoredOnly)
     local entries = {}
     local included = {}
     for itemID, item in pairs(data.items) do
-        entries[#entries + 1] = {
-            itemID = itemID,
-            item = item,
-            ignored = data.ignoredItems[itemID] ~= nil
-        }
-        included[itemID] = true
-    end
-    for itemID, ignored in pairs(data.ignoredItems) do
-        if not included[itemID] then
+        local ignored = data.ignoredItems[itemID] ~= nil
+        if ignored == ignoredOnly then
             entries[#entries + 1] = {
                 itemID = itemID,
-                item = {name = ignored.name, totalLooted = 0},
-                ignored = true
+                item = item,
+                ignored = ignored
             }
+        end
+        included[itemID] = true
+    end
+    if ignoredOnly then
+        for itemID, ignored in pairs(data.ignoredItems) do
+            if not included[itemID] then
+                entries[#entries + 1] = {
+                    itemID = itemID,
+                    item = {name = ignored.name, totalLooted = 0},
+                    ignored = true
+                }
+            end
         end
     end
     table.sort(entries, function(a, b)
@@ -478,21 +483,13 @@ local function SetIgnored(itemID, itemName, deleteHistory)
     if deleteHistory then RemoveItemHistory(data, itemID) end
 end
 
-StaticPopupDialogs["CALMEMO_FARM_IGNORE"] = {
-    text = L["Ignore tracking for %s?"],
-    button1 = L["Ignore future loot"],
-    button2 = L["Ignore and delete history"],
-    OnAccept = function(_, itemID)
-        local data = GetData()
-        local item = data.items[itemID]
-        SetIgnored(itemID, item and item.name, false)
-        if FM:IsEnabled() then FM:RefreshWindow() end
-    end,
-    OnCancel = function(_, itemID, reason)
-        if reason ~= "clicked" then return end
-        local data = GetData()
-        local item = data.items[itemID]
-        SetIgnored(itemID, item and item.name, true)
+StaticPopupDialogs["CALMEMO_FARM_DELETE_HISTORY"] = {
+    text = L["Delete all farming history for %s?"],
+    button1 = DELETE,
+    button2 = CANCEL,
+    OnAccept = function(_, itemData)
+        if not itemData or not itemData.itemID then return end
+        SetIgnored(itemData.itemID, itemData.itemName, true)
         if FM:IsEnabled() then FM:RefreshWindow() end
     end,
     timeout = 0,
@@ -541,7 +538,7 @@ function FM:Initialize()
 
     local frame = CreateFrame("Frame", "CalMemoFarmingFrame", UIParent,
                               "BasicFrameTemplateWithInset")
-    frame:SetSize(440, 500)
+    frame:SetSize(330, 500)
     frame:SetPoint("BOTTOMRIGHT")
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -551,6 +548,13 @@ function FM:Initialize()
     frame.TitleText:SetText(L["CalMemo Farming History"])
     frame:SetFrameStrata("DIALOG")
     frame:Hide()
+    
+    if frame.Bg then 
+        frame.Bg:SetAlpha(0.5)
+    end
+    if frame.InsetBg then
+        frame.InsetBg:SetAlpha(0.5)
+    end
 
     frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
@@ -570,24 +574,82 @@ function FM:Initialize()
         end
     end)
     
-    frame.viewMode = "items"
-    frame.viewButton = CreateFrame("Button", nil, frame,
-                                   "UIPanelButtonTemplate")
-    frame.viewButton:SetSize(110, 24)
-    frame.viewButton:SetPoint("LEFT", frame.sessionButton, "RIGHT", 8, 0)
-    frame.viewButton:SetScript("OnClick", function()
-        frame.viewMode = frame.viewMode == "items" and "sessions" or "items"
-        self:RefreshWindow()
-    end)
+    frame.activeTab = 1
+    frame.tabs = {}
+    local tabLabels = {L["Tracked"], L["Ignored"], L["Session History"]}
+    local tabOffsets = {12, 92, 172}
+    local tabWidths = {80, 80, 140}
+    for index, label in ipairs(tabLabels) do
+        local tab = CreateFrame("Button",
+                                "CalMemoFarmingFrameTab" .. index, frame,
+                                "PanelTabButtonTemplate")
+        tab:SetID(index)
+        tab:SetText(label)
+        tab:SetSize(tabWidths[index], 24)
+        tab:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", tabOffsets[index], 20)
+        tab:Show()
+        tab:SetScript("OnClick", function(button)
+            frame.activeTab = button:GetID()
+            PanelTemplates_SetTab(frame, frame.activeTab)
+            self:RefreshWindow()
+        end)
+        frame.tabs[index] = tab
+    end
+    frame.numTabs = #frame.tabs
+    PanelTemplates_SetTab(frame, frame.activeTab)
 
     frame.scroll = CreateFrame("ScrollFrame", nil, frame,
                                "UIPanelScrollFrameTemplate")
     frame.scroll:SetPoint("TOPLEFT", frame.sessionButton, "BOTTOMLEFT", -2, -10)
-    frame.scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 12)
+    frame.scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 40)
     frame.content = CreateFrame("Frame", nil, frame.scroll)
     frame.content:SetSize(1, 1)
+    frame.emptyMessage = frame.content:CreateFontString(
+                             nil, "OVERLAY", "GameFontHighlight")
+    frame.emptyMessage:SetPoint("TOPLEFT", frame.content, "TOPLEFT", 8, -8)
     frame.scroll:SetScrollChild(frame.content)
     frame.rows = {}
+    frame.contextMenu = CreateFrame("Frame", nil, UIParent,
+                                    "UIDropDownMenuTemplate")
+    UIDropDownMenu_Initialize(frame.contextMenu, function(_, level)
+        if level ~= 1 then return end
+        local itemID = frame.contextItemID
+        local itemName = frame.contextItemName
+        local ignored = frame.contextItemIgnored
+        if not itemID then return end
+
+        local info = UIDropDownMenu_CreateInfo()
+        info.notCheckable = true
+        if ignored then
+            info.text = L["Track"]
+            info.func = function()
+                GetData().ignoredItems[itemID] = nil
+                self:RefreshWindow()
+            end
+            UIDropDownMenu_AddButton(info, level)
+            info = UIDropDownMenu_CreateInfo()
+            info.notCheckable = true
+        else
+            info.text = L["Ignore"]
+            info.func = function()
+                SetIgnored(itemID, itemName, false)
+                self:RefreshWindow()
+            end
+            UIDropDownMenu_AddButton(info, level)
+            info = UIDropDownMenu_CreateInfo()
+            info.notCheckable = true
+        end
+
+        info.text = L["Delete History"]
+        info.func = function()
+            StaticPopup_Show("CALMEMO_FARM_DELETE_HISTORY", itemName, nil, {
+                itemID = itemID,
+                itemName = itemName
+            })
+        end
+        UIDropDownMenu_AddButton(info, level)
+    end, "MENU")
+
     frame.scroll:SetScript("OnSizeChanged", function(scroll, width)
         frame.content:SetWidth(math.max(1, width - 24))
         for _, row in ipairs(frame.rows) do
@@ -615,11 +677,10 @@ function FM:RefreshWindow()
         frame.sessionButton:SetText(L["Start Session"])
     end
 
-    local showingSessions = frame.viewMode == "sessions"
+    local showingSessions = frame.activeTab == 3
+    local showingIgnored = frame.activeTab == 2
     local entries = showingSessions and GetSortedSessions(data) or
-                    GetSortedItems(data)
-    frame.viewButton:SetText(showingSessions and L["Item History"] or
-                             L["Session History"])
+                    GetSortedItems(data, showingIgnored)
     local rowHeight = 32
     frame.content:SetHeight(math.max(1, #entries * rowHeight))
     for index, entry in ipairs(entries) do
@@ -636,12 +697,8 @@ function FM:RefreshWindow()
             row.text = row:CreateFontString(nil, "OVERLAY",
                                             "GameFontHighlightSmall")
             row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-            row.text:SetPoint("RIGHT", row, "RIGHT", -110, 0)
+            row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             row.text:SetJustifyH("LEFT")
-            row.action = CreateFrame("Button", nil, row,
-                                     "UIPanelButtonTemplate")
-            row.action:SetSize(100, 22)
-            row.action:SetPoint("RIGHT", row, "RIGHT", -2, 0)
             frame.rows[index] = row
         end
 
@@ -650,12 +707,12 @@ function FM:RefreshWindow()
                      -((index - 1) * rowHeight))
         row.text:ClearAllPoints()
         row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-        row.text:SetPoint("RIGHT", row, "RIGHT",
-                          showingSessions and -8 or -110, 0)
+        row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
 
         if showingSessions then
             local history = rowEntry.session
             local sessionID = rowEntry.sessionID
+            row:SetScript("OnMouseUp", nil)
             local interrupted = history.interrupted and
                                     L[" (interrupted)"] or ""
             row.text:SetText(L["%s | %s | %s | %d item types%s"]:format(
@@ -665,7 +722,6 @@ function FM:RefreshWindow()
                                  GetSessionZoneNames(history),
                                  CM:tcount(history.items or {}), interrupted))
             row.icon:SetTexture(CM.icons.DEFAULT)
-            row.action:Hide()
             row:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(L["Session %d"]:format(sessionID))
@@ -743,22 +799,20 @@ function FM:RefreshWindow()
             row.text:SetText(label)
             row.icon:SetTexture(C_Item.GetItemIconByID(itemID) or
                                 CM.icons.DEFAULT)
-            row.action:SetText(ignored and L["Track"] or L["Ignore"])
-            row.action:Show()
-            row.action:SetScript("OnClick", function()
-                if ignored then
-                    data.ignoredItems[itemID] = nil
-                    self:RefreshWindow()
-                else
-                    StaticPopup_Show("CALMEMO_FARM_IGNORE", name, nil,
-                                     itemID)
-                end
+            row:SetScript("OnMouseUp", function(_, button)
+                if button ~= "RightButton" then return end
+                frame.contextItemID = itemID
+                frame.contextItemName = name
+                frame.contextItemIgnored = ignored
+                ToggleDropDownMenu(1, nil, frame.contextMenu, "cursor", 0, 0)
             end)
             row:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(name)
                 GameTooltip:AddLine(L["%d total observed"]:format(itemCount),
                                     1, 1, 1)
+                GameTooltip:AddLine(L["Right-click for item actions."], 0.8,
+                                    0.8, 0.8)
                 if item.unlocatedTotal and item.unlocatedTotal > 0 then
                     GameTooltip:AddLine(
                         L["%d observed without location"]:format(
@@ -844,11 +898,16 @@ function FM:RefreshWindow()
     for index = #entries + 1, #frame.rows do
         frame.rows[index]:Hide()
     end
+    frame.emptyMessage:SetText("")
     if #entries == 0 then
         local emptyMessage = showingSessions and
                                  L["No farming sessions recorded yet."] or
-                                 L["No items recorded yet. Start a session to collect loot."]
-        frame.status:SetText(frame.status:GetText() .. "\n" .. emptyMessage)
+                                 showingIgnored and L["No ignored items."] or
+                                 L["No tracked items yet. Start a session to collect loot."]
+        frame.emptyMessage:SetText(emptyMessage)
+        frame.content:SetHeight(40)
+    else
+        frame.emptyMessage:SetText("")
     end
 end
 
