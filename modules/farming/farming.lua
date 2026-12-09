@@ -569,7 +569,7 @@ function FM:Initialize()
             self:StartSession()
         end
     end)
-
+    --comment
     frame.viewMode = "items"
     frame.viewButton = CreateFrame("Button", nil, frame,
                                    "UIPanelButtonTemplate")
