@@ -86,7 +86,7 @@ function CM:Window(name)
     --[[ Main Frame ]]
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
-    f.DefaultSize = {width = 340, height = 440}
+    f.DefaultSize = { width = 340, height = 440 }
     f:SetSize(f.DefaultSize.width, MinimizedSize)
     f:SetPoint("TOPLEFT")
     f:SetMovable(true)
@@ -95,15 +95,22 @@ function CM:Window(name)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self, button) self:StartMoving() end)
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-
+    f.CloseButton:SetSize(20, 20)
+    f.CloseButton:SetPoint("TOPRIGHT", -3, -1)
     f.TitleText:SetText(name)
+    
+    if f.Bg then f.Bg:SetAlpha(0.5) end
+    if f.InsetBg then
+        f.InsetBg:SetColorTexture(0, 0, 0, 0.5)
+        f.InsetBg:SetAlpha(0.5)
+    end
 
     local inset = f
 
-    local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
+    --[[local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
     parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
     parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -30, 3)
-    parchment:SetAtlas("QuestBG-Parchment")
+    parchment:SetAtlas("QuestBG-Parchment")]]
 
     --[[ Scroll Box ]]
     f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
@@ -138,10 +145,10 @@ function CM:Window(name)
     end
 
     local btn = CreateFrame("Frame", nil, f,
-                            "MaximizeMinimizeButtonFrameTemplate")
+        "MaximizeMinimizeButtonFrameTemplate")
 
     btn:SetSize(20, 20)
-    btn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -32, -1)
+    btn:SetPoint("RIGHT", f.CloseButton, "LEFT", -3, 0)
     btn:SetOnMaximizedCallback(function(self)
         local f = self:GetParent()
         if not f then
@@ -149,7 +156,7 @@ function CM:Window(name)
             return
         end
 
-        parchment:Show()
+        --parchment:Show()
         f.scrollBox:Show()
         f.scrollBar:Show()
         SetBodyShown(true)
@@ -162,7 +169,7 @@ function CM:Window(name)
             return
         end
 
-        parchment:Hide()
+        --parchment:Hide()
         f.scrollBox:Hide()
         f.scrollBar:Hide()
         SetBodyShown(false)

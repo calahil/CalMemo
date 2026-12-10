@@ -14,14 +14,12 @@ StaticPopupDialogs["CALMEMO_TRAINER"] = {
         print("User clicked Yes!")
     end,
     OnCancel = function(self, data, reason)
-        if reason == "clicked" then
-            print("User clicked No!")
-        end
+        if reason == "clicked" then print("User clicked No!") end
     end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
-    preferredIndex = 3, -- Helps prevent UI taint with Blizzard popups
+    preferredIndex = 3 -- Helps prevent UI taint with Blizzard popups
 }
 
 CM.trainerButtons = {}
@@ -177,7 +175,7 @@ local function SetTrainerWaypoint(data)
 
     -- 1. Route to TomTom if installed
     if _G["TomTom"] then
-        _G["TomTom"] :AddWaypoint(mapID, trainer.x, trainer.y, {
+        _G["TomTom"]:AddWaypoint(mapID, trainer.x, trainer.y, {
             title = trainer.name ..
                 (trainer.title and (" (" .. trainer.title .. ")") or ""),
             persistent = false,
@@ -249,6 +247,13 @@ trainerWatcher:SetScript("OnEvent", function()
         return
     end
 
+    -- WIP
+    for i = GetNumTrainerServices(), 1, -1 do
+        local name, rank, category, expanded = GetTrainerServiceInfo(i)
+        CM:Print(name, rank, category, expanded)
+        --if category == "available" then BuyTrainerService(i) end
+    end
+    --
     local npcID = GetTargetNpcID()
     if not npcID then return end
 
@@ -418,6 +423,7 @@ local function SetupWindow(frame)
         local iconID = CM:GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
         row.Text:SetText(data.memo)
+        row.Text:SetTextColor(WHITE_FONT_COLOR:GetRGBA())
 
         row.tooltipTitle = CM.name
         row.tooltipText = {data.memo}
@@ -446,7 +452,7 @@ local function Initialize()
     end
 
     if not CM.Frames.trainerFrame then
-        CM.Frames.trainerFrame = CM:Window(L["Trainer W"])
+        CM.Frames.trainerFrame = CM:Window(L["CalMemo Trainer Window"])
         SetupWindow(CM.Frames.trainerFrame)
     end
 
@@ -475,9 +481,7 @@ local function OnLevelChanged(self, event, ...)
     local _, _, newLevel = ...
 
     local level = tonumber(newLevel) or UnitLevel("player")
-    if CM:IsEven(level) then
-        StaticPopup_Show("CALMEMO_TRAINER")
-    end
+    if CM:IsEven(level) then StaticPopup_Show("CALMEMO_TRAINER") end
 end
 
 function TM:OnEnable()

@@ -533,6 +533,8 @@ function FM:Initialize()
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame.TitleText:SetText(L["CalMemo Farming History"])
     frame:SetFrameStrata("DIALOG")
+    frame.CloseButton:SetSize(20,20)
+    frame.CloseButton:SetPoint("TOPRIGHT", -3,-1)
     frame:Hide()
 
     if frame.Bg then frame.Bg:SetAlpha(0.5) end

@@ -551,7 +551,7 @@ local function SetupWindow(frame)
             row.Icon:ClearAllPoints()
             row.Icon:SetPoint("LEFT", row.Btn, "RIGHT", 8, 0)
 
-            row.Text:SetTextColor(BLACK_FONT_COLOR:GetRGBA())
+            row.Text:SetTextColor(WHITE_FONT_COLOR:GetRGBA())
             row.Text:SetShadowColor(0, 0, 0, 0)
             row.Text:SetShadowOffset(0, 0)
             row.Text:SetText(data.category)

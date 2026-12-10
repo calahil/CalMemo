@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: CalMemo
-## Notes: A simple todo list for capital cities.
+## Notes: A companion app for leveling.
 ## Author: calahil
 ## Version: 1.0
 ## SavedVariables: CMDB, CMPrivateDB
