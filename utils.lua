@@ -63,9 +63,7 @@ end
 ----------
 -- Math --
 ----------
-function CM:IsEven(n)
-  return n % 2 == 0
-end
+function CM:IsEven(n) return n % 2 == 0 end
 
 ----------
 -- Yell --
@@ -117,6 +115,28 @@ function CM:Window(name)
     f.scrollBar:SetPoint("TOPLEFT", f.scrollBox, "TOPRIGHT", -22, 26)
     f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
 
+    local bodyRegions = {
+        "Bg", "InsetBg", "LeftBorder", "RightBorder", "BottomBorder",
+        "BotLeftCorner", "BotRightCorner", "InsetBorderTop",
+        "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight",
+        "InsetBorderTopLeft", "InsetBorderTopRight", "InsetBorderBottomLeft",
+        "InsetBorderBottomRight", "TopTileStreaks", "TopBorder",
+        "TopRightCorner", "TopLeftCorner"
+    }
+
+    local function SetBodyShown(shown)
+        for _, key in ipairs(bodyRegions) do
+            local region = f[key]
+            if region then
+                if shown then
+                    region:Show()
+                else
+                    region:Hide()
+                end
+            end
+        end
+    end
+
     local btn = CreateFrame("Frame", nil, f,
                             "MaximizeMinimizeButtonFrameTemplate")
 
@@ -132,6 +152,7 @@ function CM:Window(name)
         parchment:Show()
         f.scrollBox:Show()
         f.scrollBar:Show()
+        SetBodyShown(true)
         f:SetSize(f.DefaultSize.width, f.DefaultSize.height)
     end)
     btn:SetOnMinimizedCallback(function(self)
@@ -144,6 +165,7 @@ function CM:Window(name)
         parchment:Hide()
         f.scrollBox:Hide()
         f.scrollBar:Hide()
+        SetBodyShown(false)
         f:SetSize(f.DefaultSize.width, MinimizedSize)
     end)
 

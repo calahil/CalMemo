@@ -446,7 +446,7 @@ local function Initialize()
     end
 
     if not CM.Frames.trainerFrame then
-        CM.Frames.trainerFrame = CM:Window(CM.name .. " Trainer List")
+        CM.Frames.trainerFrame = CM:Window(L["Trainer W"])
         SetupWindow(CM.Frames.trainerFrame)
     end
 

@@ -9,6 +9,7 @@ L["A tool to make leveling and crafting easier by keeping track of your tasks an
 L["Debug Mode"] = true
 
 --Trainer Module
+L["CalMemo Trainer Window"] = true
 L["Trainer Module"] = true
 L["Enable Trainer Module"] = true
 L["Message"] = true
@@ -30,6 +31,7 @@ L["|cffeda55fRight-Click|r to open addon settings."] = true
 L["You have changed zones!"] = true
 
 --Crafting
+L["CalMemo Crafting Window"] = true
 L["Crafting Module"] = true
 L["Enable Crafting Module"] = true
 L["Crafted %s (%d/%d)"] = true

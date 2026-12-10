@@ -633,7 +633,7 @@ end
 
 function TSM:Initialize()
     if CM.Frames.craftingFrame then return end
-    CM.Frames.craftingFrame = CM:Window(CM.name .. " Crafting List")
+    CM.Frames.craftingFrame = CM:Window(L["CalMemo Crafting Window"])
     SetupWindow(CM.Frames.craftingFrame)
 end
 
