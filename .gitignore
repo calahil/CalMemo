@@ -1,2 +1,3 @@
-SNow/libs
-**/.svn/**
+.wowluarc.json
+annotations.lua
+.vscode
