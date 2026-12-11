@@ -125,7 +125,9 @@ local function FindClosestTrainer(category)
     if classList then
         for _, entry in ipairs(classList) do
             if entry.side == sideCode and not entry.kind and entry.class ==
-                category then table.insert(candidates, entry) end
+                category then
+                table.insert(candidates, entry)
+            end
         end
     end
 
@@ -169,7 +171,7 @@ local function SetTrainerWaypoint(data)
     local trainer, mapID = FindClosestTrainer(data.category)
     if not trainer then
         CC:Yell(L["CalCore: No matching trainer for "] .. tostring(data.memo) ..
-                    L[" in this city."])
+            L[" in this city."])
         return
     end
 
@@ -209,13 +211,12 @@ local function SetTrainerWaypoint(data)
         HBDPins:RemoveAllWorldMapIcons("CalCore")
         HBDPins:RemoveAllMinimapIcons("CalCore")
         HBDPins:AddWorldMapIconMap("CalCore", CC.worldPin, mapID, trainer.x,
-                                   trainer.y)
+            trainer.y)
         HBDPins:AddMinimapIconMap("CalCore", CC.minimapPin, mapID, trainer.x,
-                                  trainer.y, true, true)
-
+            trainer.y, true, true)
     end
     CC:Yell(string.format("CalCore: %s is at %.1f, %.1f", trainer.name,
-                          trainer.x * 100, trainer.y * 100))
+        trainer.x * 100, trainer.y * 100))
 end
 
 local function UpdateTrainerFrameVisibility()
@@ -224,8 +225,8 @@ local function UpdateTrainerFrameVisibility()
 
     local mapID = GetBestMapForUnit("player")
     local hasTrainers = mapID and
-                            ((CC.profTrainerDB and CC.profTrainerDB[mapID]) or
-                                (CC.classTrainerDB and CC.classTrainerDB[mapID]))
+        ((CC.profTrainerDB and CC.profTrainerDB[mapID]) or
+            (CC.classTrainerDB and CC.classTrainerDB[mapID]))
     if hasTrainers and frame.db:GetSize() > 0 then
         frame:Show()
     else
@@ -242,18 +243,32 @@ local function GetTargetNpcID()
 end
 
 local trainerWatcher = CreateFrame("Frame")
-trainerWatcher:SetScript("OnEvent", function()
+trainerWatcher:SetScript("OnEvent", function(self, event, ...)
     if not TM:IsEnabled() or not CC.classTrainerDB or not CC.profTrainerDB then
         return
     end
 
-    -- WIP
-    for i = GetNumTrainerServices(), 1, -1 do
-        local name, rank, category, expanded = GetTrainerServiceInfo(i)
-        CC:Print(name, rank, category, expanded)
-        --if category == "available" then BuyTrainerService(i) end
+    if event == "TRAINER_SHOW" or "TRAINER_UPDATE" then
+        local test = GetNumTrainerServices()
+
+        if test == 0 then return end
+
+        print("i fired " .. tostring(test))
+        -- WIP
+        local totalCost = 0
+        local gold = GetMoney()
+        CC:Print("Total Copper:", gold)
+        for i = 1, GetNumTrainerServices() do
+            local name, category, icon, rank = GetTrainerServiceInfo(i)
+            if category == "available" then
+                local cost = GetTrainerServiceCost(i)
+                totalCost = totalCost + cost
+                CC:Print("| Name:", name, "| Category:", category, "| Icon:", icon, "| Rank:", rank, "| Cost:", cost)
+            end
+        end
+        local diff = gold - totalCost
+        CC:Print("Cost to Gold Difference:", diff)
     end
-    --
     local npcID = GetTargetNpcID()
     if not npcID then return end
 
@@ -283,7 +298,7 @@ trainerWatcher:SetScript("OnEvent", function()
         for i = #CC.db.profile.memos, 1, -1 do
             if CC.db.profile.memos[i].category == matchedCategory then
                 CC:Yell("Task: '" .. CC.db.profile.memos[i].memo ..
-                            "' is complete")
+                    "' is complete")
                 table.remove(CC.db.profile.memos, i)
             end
         end
@@ -339,7 +354,7 @@ local function BlizzUI_Button(struct)
         btn:SetPushedTexture(130724)
 
         btn:SetPoint("TOPRIGHT", parent, "TOPRIGHT", struct.offset[1],
-                     struct.offset[2])
+            struct.offset[2])
         btn:SetFrameStrata("HIGH")
 
         btn:SetScript("OnClick", function()
@@ -362,7 +377,7 @@ local function BlizzUI_Button(struct)
         CC.trainerButtons[#CC.trainerButtons + 1] = parent.CalCoreButton
 
         parent.CalCoreButton:SetShown(TM:IsEnabled() and
-                                          CC.db.profile.trainers.enable)
+            CC.db.profile.trainers.enable)
     end
 
     EventUtil.ContinueOnAddOnLoaded(struct.addon, CreateButton)
@@ -382,7 +397,6 @@ local function OnButtonEnter(self)
         for i, k in ipairs(self.tooltipText) do
             GameTooltip:AddLine(self.tooltipText[i], 1, 1, 1, true)
         end
-
     end
 
     GameTooltip:Show()
@@ -403,7 +417,7 @@ local function SetupWindow(frame)
             row.Icon:SetPoint("LEFT", 10, 0)
 
             row.Text = row:CreateFontString(nil, "OVERLAY",
-                                            "GameFontBlackMedium")
+                "GameFontBlackMedium")
             row.Text:SetWordWrap(true)
             row.Text:SetPoint("LEFT", row.Icon, "RIGHT", 8, 0)
             row.Text:SetPoint("RIGHT", -34, 0)
@@ -426,13 +440,13 @@ local function SetupWindow(frame)
         row.Text:SetTextColor(WHITE_FONT_COLOR:GetRGBA())
 
         row.tooltipTitle = CC.name
-        row.tooltipText = {data.memo}
+        row.tooltipText = { data.memo }
         row:SetScript("OnEnter", OnButtonEnter)
         row:SetScript("OnLeave", OnButtonLeave)
         row:SetScript("OnClick", function() SetTrainerWaypoint(data) end)
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(frame.scrollBox, frame.scrollBar,
-                                              frame.scrollView)
+        frame.scrollView)
 
     frame.db = CreateDataProvider()
 
@@ -502,7 +516,7 @@ function TM:OnEnable()
         end
     end)
     trainerWatcher:RegisterEvent("TRAINER_SHOW")
-    trainerWatcher:RegisterEvent("GOSSIP_SHOW")
+    trainerWatcher:RegisterEvent("TRAINER_UPDATE")
     UpdateTrainerFrameVisibility()
 end
 
@@ -537,7 +551,7 @@ function CC:AddMemo(struct)
     for i = #CC.db.profile.memos, 1, -1 do
         if CC.db.profile.memos[i].category == struct.category then
             StaticPopup_Show("CALCORE_INFO_DIALOG",
-                             L["You already added this Memo."])
+                L["You already added this Memo."])
             return
         end
     end
