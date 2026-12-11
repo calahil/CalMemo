@@ -1,32 +1,28 @@
-# CalMemo
+# CalCore
 
-**CalMemo** is a lightweight World of Warcraft Classic Era (Forever) to-do and errand tracker designed to keep you from forgetting what you need to do the next time you hearth back to town.
+CalCore is a World of Warcraft Classic Era suite of leveling and profession tools. Its modules help you find trainers, track farming results, and plan crafting around the materials you need.
 
-Jot down or click quick memo buttons on Blizzard's UI while out questing—like visiting your class trainer or training a profession—and let CalMemo automatically surface your list the moment you step foot inside a major city.
+## Modules
 
----
+### Trainer
 
-### Features
+Keep class and profession trainer reminders, then find a matching trainer on your current map. CalCore routes to the closest class trainer or the highest-tier profession trainer available there. Use the TomTom waypoint when TomTom is installed; otherwise, CalCore uses its built-in map and minimap pins.
 
-* **Quest-to-City Reminders:** Quickly add class, profession, or custom tasks while out in the world so you never forget an errand after a long grind.
-* **Automatic City Detection:** Your memo window automatically pops up as soon as you enter a major capital city with active tasks on your list.
-* **Smart Nearest-Trainer Routing:** Clicking a class or profession task calculates the closest matching trainer in your current city (prioritizing higher-tier profession trainers when available).
-* **TomTom & Built-In Map Pin Support:** Automatically sets a **TomTom** waypoint when clicked, or places a World Map and Minimap edge pin via **HereBeDragons** if TomTom is not installed.
-* **Quick UI Integration:** Convenient buttons attached directly to relevant Blizzard frames (such as your Spellbook) plus a toggleable minimap button.
-* **Farming History:** Start and stop farming sessions to record received item loot and approximate zone locations. Browse Tracked, Ignored, and Session History tabs; right-click an item to ignore, restore, or delete its history. History is stored account-wide.
-* **Crafting Farm Suggestions:** When both Farming and Crafting are enabled, queued recipes can show reagent shortages and the best observed farming zone from CalMemo history. Suggestions are marked provisional when the sample is small.
+### Farming
 
----
+Record farming sessions, including loot and the areas where it was collected. Review tracked items and session history, or ignore items you do not want recorded. Farming history is shared account-wide.
 
-### Usage
+### Crafting
 
-1. Click the **CalMemo** button on your Spellbook or minimap (or use your slash command) to add tasks while out questing.
-2. Hearth or travel to any major city—your memo list will appear automatically if you have pending tasks.
-3. **Click any task** in your list to immediately set a waypoint to the nearest matching trainer in that city.
-4. Use `/cm farm` to open the Farming History window and start or stop a session. Use the tabs to filter tracked and ignored items, and right-click an item for its actions.
+Queue recipes and craft quantities from the Professions window. CalCore tracks the required reagents and, when Farming is enabled, can show shortages alongside the best observed farming locations from your history. Recommendations may be marked provisional when the recorded sample is limited.
 
----
+## Getting started
 
-### Optional Dependencies
+- Use CalCore's quick-action buttons on supported Blizzard frames to add trainer reminders.
+- Start and stop farming sessions in the Farming window. Open it with `/cc farm` or `/calcore farm`.
+- Select a recipe in the Professions window, set a quantity, and queue it to review reagent needs and available farming suggestions.
+- Use `/cc` or `/calcore` to open CalCore settings. The minimap button also opens the settings with a right-click.
 
-* **TomTom:** Enables 3D directional arrow waypoints when clicking a trainer task (falls back to built-in map/minimap pins if not installed).
+## Optional dependency
+
+- **TomTom** adds its waypoint arrow for trainer locations. Without it, CalCore displays built-in map and minimap pins.

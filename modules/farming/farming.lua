@@ -1,6 +1,6 @@
-local CM, L = unpack(select(2, ...))
+local CC, L = unpack(select(2, ...))
 local MODNAME = "farming"
-local FM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceTimer-3.0")
+local FM = CC:NewModule(MODNAME, "AceEvent-3.0", "AceTimer-3.0")
 
 local LOCATION_TIMER_INTERVAL = 15
 local HOTSPOT_PRECISION = 1000
@@ -20,10 +20,10 @@ local function NewFarmingData()
 end
 
 local function GetData()
-    local data = CM.db.global.farming
+    local data = CC.db.global.farming
     if type(data) ~= "table" then
         data = NewFarmingData()
-        CM.db.global.farming = data
+        CC.db.global.farming = data
     end
 
     data.schemaVersion = data.schemaVersion or 1
@@ -290,7 +290,7 @@ local function TickSession(self, now)
     local current = GetLocation()
     session.currentLocation = current
 
-    if CM.Frames.farmingFrame and CM.Frames.farmingFrame:IsShown() then
+    if CC.Frames.farmingFrame and CC.Frames.farmingFrame:IsShown() then
         self:RefreshWindow()
     end
 end
@@ -315,7 +315,7 @@ local function FinalizeSession(self, interrupted, endTime)
         self:CancelTimer(self.locationTimer)
         self.locationTimer = nil
     end
-    if CM.Frames.farmingFrame and CM.Frames.farmingFrame:IsShown() then
+    if CC.Frames.farmingFrame and CC.Frames.farmingFrame:IsShown() then
         self:RefreshWindow()
     end
 end
@@ -471,7 +471,7 @@ local function SetIgnored(itemID, itemName, deleteHistory)
     if deleteHistory then RemoveItemHistory(data, itemID) end
 end
 
-StaticPopupDialogs["CALMEMO_FARM_DELETE_HISTORY"] = {
+StaticPopupDialogs["CALCORE_FARM_DELETE_HISTORY"] = {
     text = L["Delete all farming history for %s?"],
     button1 = DELETE,
     button2 = CANCEL,
@@ -486,7 +486,7 @@ StaticPopupDialogs["CALMEMO_FARM_DELETE_HISTORY"] = {
     preferredIndex = 3
 }
 
-CM.options.args.farming = {
+CC.options.args.farming = {
     type = "group",
     name = L["Farming Module"],
     args = {
@@ -494,13 +494,13 @@ CM.options.args.farming = {
             order = 0,
             type = "toggle",
             name = L["Enable Farming Module"],
-            get = function() return CM.db.profile.farming.enable end,
+            get = function() return CC.db.profile.farming.enable end,
             set = function(_, value)
-                CM.db.profile.farming.enable = value
+                CC.db.profile.farming.enable = value
                 if value then
-                    CM:EnableModule(MODNAME)
+                    CC:EnableModule(MODNAME)
                 else
-                    CM:DisableModule(MODNAME)
+                    CC:DisableModule(MODNAME)
                 end
             end
         },
@@ -510,7 +510,7 @@ CM.options.args.farming = {
             name = L["Open Farming Window"],
             func = function()
                 if not FM:IsEnabled() then
-                    CM:Print(L["Enable the Farming module to open its window."])
+                    CC:Print(L["Enable the Farming module to open its window."])
                     return
                 end
                 FM:OpenWindow()
@@ -520,9 +520,9 @@ CM.options.args.farming = {
 }
 
 function FM:Initialize()
-    if CM.Frames.farmingFrame then return end
+    if CC.Frames.farmingFrame then return end
 
-    local frame = CreateFrame("Frame", "CalMemoFarmingFrame", UIParent,
+    local frame = CreateFrame("Frame", "CalCoreFarmingFrame", UIParent,
                               "BasicFrameTemplateWithInset")
     frame:SetSize(330, 500)
     frame:SetPoint("BOTTOMRIGHT")
@@ -531,7 +531,7 @@ function FM:Initialize()
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame.TitleText:SetText(L["CalMemo Farming History"])
+    frame.TitleText:SetText(L["CalCore Farming History"])
     frame:SetFrameStrata("DIALOG")
     frame.CloseButton:SetSize(20,20)
     frame.CloseButton:SetPoint("TOPRIGHT", -3,-1)
@@ -567,7 +567,7 @@ function FM:Initialize()
     local tabOffsets = {12, 92, 172}
     local tabWidths = {80, 80, 140}
     for index, label in ipairs(tabLabels) do
-        local tab = CreateFrame("Button", "CalMemoFarmingFrameTab" .. index,
+        local tab = CreateFrame("Button", "CalCoreFarmingFrameTab" .. index,
                                 frame, "PanelTabButtonTemplate")
         tab:SetID(index)
         tab:SetText(label)
@@ -628,7 +628,7 @@ function FM:Initialize()
 
         info.text = L["Delete History"]
         info.func = function()
-            StaticPopup_Show("CALMEMO_FARM_DELETE_HISTORY", itemName, nil,
+            StaticPopup_Show("CALCORE_FARM_DELETE_HISTORY", itemName, nil,
                              {itemID = itemID, itemName = itemName})
         end
         UIDropDownMenu_AddButton(info, level)
@@ -665,12 +665,12 @@ function FM:Initialize()
         end)
     end)
 
-    CM.Frames.farmingFrame = frame
+    CC.Frames.farmingFrame = frame
     self:RefreshWindow()
 end
 
 function FM:RefreshWindow()
-    local frame = CM.Frames.farmingFrame
+    local frame = CC.Frames.farmingFrame
     if not frame then return end
 
     local data = GetData()
@@ -732,11 +732,11 @@ function FM:RefreshWindow()
                                                                                 0),
                                                                         GetSessionZoneNames(
                                                                             history),
-                                                                        CM:tcount(
+                                                                        CC:tcount(
                                                                             history.items or
                                                                                 {}),
                                                                         interrupted))
-            row.icon:SetTexture(CM.icons.DEFAULT)
+            row.icon:SetTexture(CC.icons.DEFAULT)
             row:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(L["Session %d"]:format(sessionID))
@@ -816,7 +816,7 @@ function FM:RefreshWindow()
             if ignored then label = label .. L[" - ignored"] end
             row.text:SetText(label)
             row.icon:SetTexture(C_Item.GetItemIconByID(itemID) or
-                                    CM.icons.DEFAULT)
+                                    CC.icons.DEFAULT)
             row:SetScript("OnMouseUp", function(_, button)
                 if button ~= "RightButton" then return end
                 frame.contextItemID = itemID
@@ -934,13 +934,13 @@ end
 function FM:OpenWindow()
     self:Initialize()
     self:RefreshWindow()
-    CM.Frames.farmingFrame:Show()
+    CC.Frames.farmingFrame:Show()
 end
 
 function FM:StartSession()
     local data = GetData()
     if GetSession(data) then
-        CM:Print(L["A farming session is already active."])
+        CC:Print(L["A farming session is already active."])
         return
     end
 
@@ -962,13 +962,13 @@ function FM:StartSession()
     self.locationTimer = self:ScheduleRepeatingTimer("TickActiveSession",
                                                      LOCATION_TIMER_INTERVAL)
     self:RefreshWindow()
-    CM:Print(L["Farming session started."])
+    CC:Print(L["Farming session started."])
 end
 
 function FM:StopSession()
     if not GetSession(GetData()) then return end
     FinalizeSession(self, false)
-    CM:Print(L["Farming session saved."])
+    CC:Print(L["Farming session saved."])
 end
 
 function FM:TickActiveSession() TickSession(self) end
@@ -977,7 +977,7 @@ function FM:OnLootMessage(_, message)
     local itemID, itemName, quantity = ParseLootMessage(message)
     if not itemID then return end
     RecordLoot(itemID, itemName, quantity)
-    if CM.Frames.farmingFrame and CM.Frames.farmingFrame:IsShown() then
+    if CC.Frames.farmingFrame and CC.Frames.farmingFrame:IsShown() then
         self:RefreshWindow()
     end
 end
@@ -1007,7 +1007,7 @@ end
 function FM:OnDisable()
     if GetSession(GetData()) then FinalizeSession(self, true) end
     self:UnregisterAllEvents()
-    if CM.Frames.farmingFrame then CM.Frames.farmingFrame:Hide() end
+    if CC.Frames.farmingFrame then CC.Frames.farmingFrame:Hide() end
 end
 
 function FM:GetBestLocation(itemID)

@@ -1,12 +1,12 @@
 local addonName, Engine = ...
 
----@class CM : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0, AceTimer-3.0
----@field CopyTable fun(self: CM, currentTable: table|nil, defaultTable: table|nil): table
----@field Window fun(self: CM, name: string): table
----@field GetModule fun(self: CM, name: string, silent?: boolean): AceAddon-3.0|nil
-local CM = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0",
+---@class CC : AceAddon-3.0, AceConsole-3.0, AceEvent-3.0, AceTimer-3.0
+---@field CopyTable fun(self: CC, currentTable: table|nil, defaultTable: table|nil): table
+---@field Window fun(self: CC, name: string): table
+---@field GetModule fun(self: CC, name: string, silent?: boolean): AceAddon-3.0|nil
+local CC = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0",
                                             "AceEvent-3.0", "AceTimer-3.0")
-CM.Frames = {}
+CC.Frames = {}
 
 local L = LibStub("AceLocale-3.0"):GetLocale(addonName, false)
 
@@ -16,7 +16,7 @@ local UnitClass = UnitClass
 local UnitName = UnitName
 local UnitGUID = UnitGUID
 
-CM.icons = {
+CC.icons = {
     --[[ Professions ]]
     ["ALCHEMY"] = 136240, --[[ Trade_Alchemy ]]
     ["BLACKSMITHING"] = 136241, --[[ Trade_BlackSmithing ]]
@@ -49,7 +49,7 @@ CM.icons = {
     ["DEFAULT"] = 134400 --[[ INV_Misc_QuestionMark ]]
 }
 
-StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
+StaticPopupDialogs["CALCORE_INFO_DIALOG"] = {
     text = "%s",
     button1 = OKAY,
     timeout = 0,
@@ -58,16 +58,16 @@ StaticPopupDialogs["CALMEMO_INFO_DIALOG"] = {
     preferredIndex = 3
 }
 
-CM.ver = GetAddOnMetadata(addonName, "Version")
-CM.addonName = addonName
+CC.ver = GetAddOnMetadata(addonName, "Version")
+CC.addonName = addonName
 
-CM.playerClass = select(2, UnitClass("player"))
-CM.playerName = UnitName("player")
-CM.playerRealm = GetRealmName()
-CM.playerGUID = UnitGUID("player")
+CC.playerClass = select(2, UnitClass("player"))
+CC.playerName = UnitName("player")
+CC.playerRealm = GetRealmName()
+CC.playerGUID = UnitGUID("player")
 
-CM.DF = {}
-CM.DF["profile"] = {
+CC.DF = {}
+CC.DF["profile"] = {
     debug = {enable = false},
     trainers = {enable = true, message = "Welcome Home!", showOnScreen = true},
     crafting = {enable = true},
@@ -76,7 +76,7 @@ CM.DF["profile"] = {
     memos = {},
     tasks = {}
 }
-CM.DF["global"] = {
+CC.DF["global"] = {
     minimap = {hide = false},
     farming = {
         schemaVersion = 1,
@@ -88,38 +88,38 @@ CM.DF["global"] = {
         zones = {}
     }
 }
-CM.privateVars = {}
-CM.privateVars["profile"] = {} -- Defaults
+CC.privateVars = {}
+CC.privateVars["profile"] = {} -- Defaults
 
-CM.options = {name = addonName .. " " .. CM.ver, type = "group", args = {}}
+CC.options = {name = addonName .. " " .. CC.ver, type = "group", args = {}}
 
-Engine[1] = CM
+Engine[1] = CC
 Engine[2] = L
-Engine[3] = CM.privateVars["profile"]
-Engine[4] = CM.DF["profile"]
-Engine[5] = CM.DF["global"]
+Engine[3] = CC.privateVars["profile"]
+Engine[4] = CC.DF["profile"]
+Engine[5] = CC.DF["global"]
 
 _G[addonName] = Engine
 
-CM.options.args = {
+CC.options.args = {
     descrip = {
         order = 0,
         type = "description",
-        name = L["A tool to make leveling and crafting easier by keeping track of your tasks and memos."]
+        name = L["A suite of leveling and profession tools."]
     },
     h1 = {order = 4, type = "header", name = ""},
     debug = {
         order = 8,
         name = L["Debug Mode"],
         type = "toggle",
-        get = function() return CM.db.profile.debug.enable end,
-        set = function(info, value) CM.db.profile.debug.enable = value end
+        get = function() return CC.db.profile.debug.enable end,
+        set = function(info, value) CC.db.profile.debug.enable = value end
     }
 }
 
-function CM:OnInitialize()
-    self.db = LibStub("AceDB-3.0"):New("CMDB", self.DF)
-    self.charSettings = LibStub("AceDB-3.0"):New("CMPrivateDB",
+function CC:OnInitialize()
+    self.db = LibStub("AceDB-3.0"):New("CCDB", self.DF)
+    self.charSettings = LibStub("AceDB-3.0"):New("CCPrivateDB",
                                                  self.privateVars)
     self.private = self.charSettings.profile
     self.global = self.db.global
@@ -142,25 +142,25 @@ function CM:OnInitialize()
 
     local LDB = LibStub("LibDataBroker-1.1")
     local LDBIcon = LibStub("LibDBIcon-1.0")
-    local calMemoLDB = LDB:NewDataObject("CalMemo", {
+    local calCoreLDB = LDB:NewDataObject("CalCore", {
         type = "launcher",
-        text = "CalMemo",
-        icon = "Interface\\AddOns\\CalMemo\\Media\\icon",
+        text = "CalCore",
+        icon = "Interface\\AddOns\\CalCore\\Media\\icon",
         OnClick = function(self, button)
             if button == "LeftButton" then
-                if not CM.Frames.trainerFrame then return end
+                if not CC.Frames.trainerFrame then return end
 
-                if CM.Frames.trainerFrame:IsShown() then
-                    CM.Frames.trainerFrame:Hide()
+                if CC.Frames.trainerFrame:IsShown() then
+                    CC.Frames.trainerFrame:Hide()
                 else
-                    CM.Frames.trainerFrame:Show()
+                    CC.Frames.trainerFrame:Show()
                 end
             elseif button == "RightButton" then
-                Settings.OpenToCategory(CM.Frames.optionsFrame.name)
+                Settings.OpenToCategory(CC.Frames.optionsFrame.name)
             end
         end,
         OnTooltipShow = function(tooltip)
-            tooltip:AddLine(L["CalMemo"])
+            tooltip:AddLine(L["CalCore"])
             tooltip:AddLine(" ")
             tooltip:AddLine(L["|cffeda55fLeft-Click|r to toggle memo window."],
                             1, 1, 1)
@@ -168,7 +168,7 @@ function CM:OnInitialize()
                 L["|cffeda55fRight-Click|r to open addon settings."], 1, 1, 1)
         end
     })
-    LDBIcon:Register("CalMemo", calMemoLDB, self.db.global.minimap)
+    LDBIcon:Register("CalCore", calCoreLDB, self.db.global.minimap)
 
     for _, name in ipairs({"trainers", "crafting", "farming"}) do
         local module = self:GetModule(name, true)
@@ -177,11 +177,11 @@ function CM:OnInitialize()
         end
     end
 
-    self:RegisterChatCommand("calmemo", "SlashCommand")
-    self:RegisterChatCommand("cm", "SlashCommand")
+    self:RegisterChatCommand("calcore", "SlashCommand")
+    self:RegisterChatCommand("cc", "SlashCommand")
 end
 
-function CM:UpdateAll()
+function CC:UpdateAll()
     self.global = self.db.global
     for _, name in ipairs({"trainers", "crafting", "farming"}) do
         local module = self:GetModule(name, true)
@@ -200,10 +200,10 @@ function CM:UpdateAll()
     end
 end
 
-function CM:SlashCommand(msg)
+function CC:SlashCommand(msg)
     local command = msg and msg:trim():lower() or ""
     if command == "" then
-        Settings.OpenToCategory(CM.Frames.optionsFrame.name)
+        Settings.OpenToCategory(CC.Frames.optionsFrame.name)
     elseif command == "farm" or command == "farming" then
         local module = self:GetModule("farming", true)
         if module and module:IsEnabled() then
@@ -212,7 +212,7 @@ function CM:SlashCommand(msg)
             self:Print(L["Enable the Farming module to open its window."])
         end
     else
-        CM:Print(L["Use /cm farm to open the farming window."])
+        CC:Print(L["Use /cc farm to open the farming window."])
     end
 end
 

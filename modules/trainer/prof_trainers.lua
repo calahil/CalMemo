@@ -1,7 +1,7 @@
-local CM, L, V, P, G = unpack(select(2, ...))
+local CC, L, V, P, G = unpack(select(2, ...))
 
-function CM:LoadProfTrainers()
-    CM.profTrainers= {
+function CC:LoadProfTrainers()
+    CC.profTrainers= {
 	[1416] = { -- Alterac Mountains
 		[19726335] = { npc = 28694, name = "Alard Schmied", side = "A", title = "Blacksmith", prof = "BLACKSMITHING" }, -- TODO: rank unknown (new in Forever?)
 		[17166109] = { npc = 251977, name = "Angelique Butler", side = "A", title = "First Aid Trainer", prof = "FIRSTAID" }, -- TODO: rank unknown (new in Forever?)

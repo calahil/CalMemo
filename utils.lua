@@ -1,8 +1,8 @@
-local CM, L, V, P, G = unpack(select(2, ...))
+local CC, L, V, P, G = unpack(select(2, ...))
 ---------------------
 -- Table Functions --
 ---------------------
-function CM:CopyTable(currentTable, defaultTable)
+function CC:CopyTable(currentTable, defaultTable)
     if type(currentTable) ~= "table" then currentTable = {} end
 
     if type(defaultTable) == "table" then
@@ -18,14 +18,14 @@ function CM:CopyTable(currentTable, defaultTable)
     return currentTable
 end
 
-function CM:tcount(table)
+function CC:tcount(table)
     local n = 0
     for _ in pairs(table) do n = n + 1 end
     return n
 end
 
 -- tremovebyval: remove a table row given its value
-function CM:tremovebyval(tab, val)
+function CC:tremovebyval(tab, val)
     local counter = 1
     for k, v in pairs(tab) do
         if k == val then
@@ -37,7 +37,7 @@ function CM:tremovebyval(tab, val)
     return false
 end
 
-function CM:CheckTable(t, val)
+function CC:CheckTable(t, val)
     for i, v in ipairs(t) do if v == val then return true end end
     return false
 end
@@ -47,30 +47,30 @@ end
 -----------
 local GetItemIconByID = C_Item.GetItemIconByID
 
-function CM:GetTaskIcon(struct)
+function CC:GetTaskIcon(struct)
     if struct.category == "CLASS" then
-        if CM.playerClass then
-            return CM.icons[CM.playerClass] or CM.icons["CLASS"]
+        if CC.playerClass then
+            return CC.icons[CC.playerClass] or CC.icons["CLASS"]
         end
     end
 
     if type(struct.itemID) == "number" and struct.itemID > 0 then
-        return GetItemIconByID(struct.itemID) or CM.icons["DEFAULT"]
+        return GetItemIconByID(struct.itemID) or CC.icons["DEFAULT"]
     end
-    return CM.icons[struct.category] or CM.icons["DEFAULT"]
+    return CC.icons[struct.category] or CC.icons["DEFAULT"]
 end
 
 ----------
 -- Math --
 ----------
-function CM:IsEven(n) return n % 2 == 0 end
+function CC:IsEven(n) return n % 2 == 0 end
 
 ----------
 -- Yell --
 ----------
 
-function CM:Yell(msg)
-    if CM.db.profile.trainers.showOnScreen then
+function CC:Yell(msg)
+    if CC.db.profile.trainers.showOnScreen then
         UIErrorsFrame:AddMessage(msg, 1, 1, 1)
     else
         self:Print(msg)
@@ -82,7 +82,7 @@ local function IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
 ---------------------
 -- Frame Functions --
 ---------------------
-function CM:Window(name)
+function CC:Window(name)
     --[[ Main Frame ]]
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
@@ -98,7 +98,7 @@ function CM:Window(name)
     f.CloseButton:SetSize(20, 20)
     f.CloseButton:SetPoint("TOPRIGHT", -3, -1)
     f.TitleText:SetText(name)
-    
+
     if f.Bg then f.Bg:SetAlpha(0.5) end
     if f.InsetBg then
         f.InsetBg:SetColorTexture(0, 0, 0, 0.5)

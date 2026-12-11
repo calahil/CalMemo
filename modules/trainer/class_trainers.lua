@@ -1,7 +1,7 @@
-local CM, L, V, P, G = unpack(select(2, ...))
+local CC, L, V, P, G = unpack(select(2, ...))
 
-function CM:LoadClassTrainers()
-   CM.classTrainers = {
+function CC:LoadClassTrainers()
+   CC.classTrainers = {
 	[1416] = { -- Alterac Mountains
 		[84458032] = { npc = 6707, class = "ROGUE", side = "N", name = "Fahrad", title = "Grand Master Rogue" },
 		[17606950] = { npc = 246797, class = "MAGE", side = "N", name = "Jessa Weaver" },

@@ -3,7 +3,7 @@
         "read": [
         ],
         "write": [
-            "CMDB"
+            "CCDB"
         ]
     },
     "flavors": [

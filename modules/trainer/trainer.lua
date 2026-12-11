@@ -1,16 +1,16 @@
-local CM, L, V, P, G = unpack(select(2, ...))
+local CC, L, V, P, G = unpack(select(2, ...))
 local MODNAME = "trainers"
-local TM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
+local TM = CC:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 
 local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
 
-StaticPopupDialogs["CALMEMO_TRAINER"] = {
+StaticPopupDialogs["CALCORE_TRAINER"] = {
     text = "You just leveled up and have spells to learn! Do you want to set a reminder to see a trainer?",
     button1 = YES,
     button2 = NO,
     OnAccept = function(self, data, data2)
-        CM:AddMemo(CM.blizzUI.spells[1])
+        CC:AddMemo(CC.blizzUI.spells[1])
         print("User clicked Yes!")
     end,
     OnCancel = function(self, data, reason)
@@ -22,9 +22,9 @@ StaticPopupDialogs["CALMEMO_TRAINER"] = {
     preferredIndex = 3 -- Helps prevent UI taint with Blizzard popups
 }
 
-CM.trainerButtons = {}
+CC.trainerButtons = {}
 
-CM.options.args.trainers = {
+CC.options.args.trainers = {
     type = "group",
     name = L["Trainer Module"],
     args = {
@@ -33,14 +33,14 @@ CM.options.args.trainers = {
             type = "toggle",
             name = L["Enable Trainer Module"],
             get = function(info)
-                return CM.db.profile.trainers[info[#info]]
+                return CC.db.profile.trainers[info[#info]]
             end,
             set = function(info, value)
-                CM.db.profile.trainers[info[#info]] = value
+                CC.db.profile.trainers[info[#info]] = value
                 if value then
-                    CM:EnableModule(MODNAME)
+                    CC:EnableModule(MODNAME)
                 else
-                    CM:DisableModule(MODNAME)
+                    CC:DisableModule(MODNAME)
                 end
             end
         },
@@ -49,9 +49,9 @@ CM.options.args.trainers = {
             name = L["Message"],
             desc = L["The message to be displayed when you get home."],
             usage = L["<Your Message>"],
-            get = function() return CM.db.profile.trainers.message end,
+            get = function() return CC.db.profile.trainers.message end,
             set = function(info, value)
-                CM.db.profile.trainers.message = value
+                CC.db.profile.trainers.message = value
             end
         },
         showOnScreen = {
@@ -59,10 +59,10 @@ CM.options.args.trainers = {
             name = L["Show on Screen"],
             desc = L["Whether to show the message on screen or in chat when you get home."],
             get = function(info)
-                return CM.db.profile.trainers[info[#info]]
+                return CC.db.profile.trainers[info[#info]]
             end,
             set = function(info, value)
-                CM.db.profile.trainers[info[#info]] = value
+                CC.db.profile.trainers[info[#info]] = value
             end
         }
     }
@@ -108,7 +108,7 @@ local GetSubZoneText = GetSubZoneText
 local GetBindLocation = GetBindLocation
 
 local function FindClosestTrainer(category)
-    if not CM.profTrainerDB or not CM.classTrainerDB then return nil end
+    if not CC.profTrainerDB or not CC.classTrainerDB then return nil end
 
     local mapID = GetBestMapForUnit("player")
     if not mapID or not category then return nil end
@@ -121,7 +121,7 @@ local function FindClosestTrainer(category)
     local candidates = {}
 
     -- 1. Check class trainers (data.category == p.class, e.g. "WARRIOR")
-    local classList = CM.classTrainerDB[mapID]
+    local classList = CC.classTrainerDB[mapID]
     if classList then
         for _, entry in ipairs(classList) do
             if entry.side == sideCode and not entry.kind and entry.class ==
@@ -131,7 +131,7 @@ local function FindClosestTrainer(category)
 
     -- 2. Check profession trainers (data.category == "ALCHEMY", "COOKING", etc.)
     if #candidates == 0 then
-        local profList = CM.profTrainerDB[mapID]
+        local profList = CC.profTrainerDB[mapID]
         if profList then
             local maxTier = 0
             for _, entry in ipairs(profList) do
@@ -168,7 +168,7 @@ end
 local function SetTrainerWaypoint(data)
     local trainer, mapID = FindClosestTrainer(data.category)
     if not trainer then
-        CM:Yell(L["CalMemo: No matching trainer for "] .. tostring(data.memo) ..
+        CC:Yell(L["CalCore: No matching trainer for "] .. tostring(data.memo) ..
                     L[" in this city."])
         return
     end
@@ -188,44 +188,44 @@ local function SetTrainerWaypoint(data)
     -- 2. Fallback to HereBeDragons-Pins-2.0 (Classic Era)
     local HBDPins = LibStub and LibStub("HereBeDragons-Pins-2.0", true)
     if HBDPins then
-        if not CM.worldPin then
-            CM.worldPin = CreateFrame("Frame", nil, UIParent)
-            CM.worldPin:SetSize(20, 20)
-            CM.worldPin.tex = CM.worldPin:CreateTexture(nil, "OVERLAY")
-            CM.worldPin.tex:SetAllPoints()
+        if not CC.worldPin then
+            CC.worldPin = CreateFrame("Frame", nil, UIParent)
+            CC.worldPin:SetSize(20, 20)
+            CC.worldPin.tex = CC.worldPin:CreateTexture(nil, "OVERLAY")
+            CC.worldPin.tex:SetAllPoints()
 
-            CM.minimapPin = CreateFrame("Frame", nil, UIParent)
-            CM.minimapPin:SetSize(16, 16)
-            CM.minimapPin.tex = CM.minimapPin:CreateTexture(nil, "OVERLAY")
-            CM.minimapPin.tex:SetAllPoints()
+            CC.minimapPin = CreateFrame("Frame", nil, UIParent)
+            CC.minimapPin:SetSize(16, 16)
+            CC.minimapPin.tex = CC.minimapPin:CreateTexture(nil, "OVERLAY")
+            CC.minimapPin.tex:SetAllPoints()
         end
 
-        local icon = CM:GetTaskIcon(data)
-        CM.worldPin.tex:SetTexture(icon)
-        CM.minimapPin.tex:SetTexture(icon)
-        CM.worldPin:Show()
-        CM.minimapPin:Show()
+        local icon = CC:GetTaskIcon(data)
+        CC.worldPin.tex:SetTexture(icon)
+        CC.minimapPin.tex:SetTexture(icon)
+        CC.worldPin:Show()
+        CC.minimapPin:Show()
 
-        HBDPins:RemoveAllWorldMapIcons("CalMemo")
-        HBDPins:RemoveAllMinimapIcons("CalMemo")
-        HBDPins:AddWorldMapIconMap("CalMemo", CM.worldPin, mapID, trainer.x,
+        HBDPins:RemoveAllWorldMapIcons("CalCore")
+        HBDPins:RemoveAllMinimapIcons("CalCore")
+        HBDPins:AddWorldMapIconMap("CalCore", CC.worldPin, mapID, trainer.x,
                                    trainer.y)
-        HBDPins:AddMinimapIconMap("CalMemo", CM.minimapPin, mapID, trainer.x,
+        HBDPins:AddMinimapIconMap("CalCore", CC.minimapPin, mapID, trainer.x,
                                   trainer.y, true, true)
 
     end
-    CM:Yell(string.format("CalMemo: %s is at %.1f, %.1f", trainer.name,
+    CC:Yell(string.format("CalCore: %s is at %.1f, %.1f", trainer.name,
                           trainer.x * 100, trainer.y * 100))
 end
 
 local function UpdateTrainerFrameVisibility()
-    local frame = CM.Frames.trainerFrame
+    local frame = CC.Frames.trainerFrame
     if not frame or not frame.db then return end
 
     local mapID = GetBestMapForUnit("player")
     local hasTrainers = mapID and
-                            ((CM.profTrainerDB and CM.profTrainerDB[mapID]) or
-                                (CM.classTrainerDB and CM.classTrainerDB[mapID]))
+                            ((CC.profTrainerDB and CC.profTrainerDB[mapID]) or
+                                (CC.classTrainerDB and CC.classTrainerDB[mapID]))
     if hasTrainers and frame.db:GetSize() > 0 then
         frame:Show()
     else
@@ -243,14 +243,14 @@ end
 
 local trainerWatcher = CreateFrame("Frame")
 trainerWatcher:SetScript("OnEvent", function()
-    if not TM:IsEnabled() or not CM.classTrainerDB or not CM.profTrainerDB then
+    if not TM:IsEnabled() or not CC.classTrainerDB or not CC.profTrainerDB then
         return
     end
 
     -- WIP
     for i = GetNumTrainerServices(), 1, -1 do
         local name, rank, category, expanded = GetTrainerServiceInfo(i)
-        CM:Print(name, rank, category, expanded)
+        CC:Print(name, rank, category, expanded)
         --if category == "available" then BuyTrainerService(i) end
     end
     --
@@ -263,8 +263,8 @@ trainerWatcher:SetScript("OnEvent", function()
     local matchedCategory = nil
 
     local trainerLists = {}
-    local classList = CM.classTrainerDB[mapID]
-    local professionList = CM.profTrainerDB[mapID]
+    local classList = CC.classTrainerDB[mapID]
+    local professionList = CC.profTrainerDB[mapID]
     if classList then trainerLists[#trainerLists + 1] = classList end
     if professionList then trainerLists[#trainerLists + 1] = professionList end
 
@@ -280,22 +280,22 @@ trainerWatcher:SetScript("OnEvent", function()
 
     -- Remove matching memo and clear active pins
     if matchedCategory then
-        for i = #CM.db.profile.memos, 1, -1 do
-            if CM.db.profile.memos[i].category == matchedCategory then
-                CM:Yell("Task: '" .. CM.db.profile.memos[i].memo ..
+        for i = #CC.db.profile.memos, 1, -1 do
+            if CC.db.profile.memos[i].category == matchedCategory then
+                CC:Yell("Task: '" .. CC.db.profile.memos[i].memo ..
                             "' is complete")
-                table.remove(CM.db.profile.memos, i)
+                table.remove(CC.db.profile.memos, i)
             end
         end
-        local frame = CM.Frames.trainerFrame
+        local frame = CC.Frames.trainerFrame
         if frame and frame.db then
             frame.db:Flush()
-            frame.db:InsertTable(CM.db.profile.memos)
+            frame.db:InsertTable(CC.db.profile.memos)
         end
 
         if HBDPins then
-            HBDPins:RemoveAllWorldMapIcons("CalMemo")
-            HBDPins:RemoveAllMinimapIcons("CalMemo")
+            HBDPins:RemoveAllWorldMapIcons("CalCore")
+            HBDPins:RemoveAllMinimapIcons("CalCore")
         end
         UpdateTrainerFrameVisibility()
     end
@@ -313,8 +313,8 @@ local function BlizzUI_Button(struct)
         if not parent then
             local rootName = struct.frame:match("^[^%.]+")
             local root = rootName and _G[rootName]
-            if root and not struct.calMemoShowHooked then
-                struct.calMemoShowHooked = true
+            if root and not struct.CalCoreShowHooked then
+                struct.CalCoreShowHooked = true
                 root:HookScript("OnShow", function()
                     if TM:IsEnabled() then CreateButton() end
                 end)
@@ -322,9 +322,9 @@ local function BlizzUI_Button(struct)
             return
         end
 
-        if parent.CalMemoButton then return end
+        if parent.CalCoreButton then return end
 
-        local btnName = struct.frame:gsub("%.", "_") .. "_CalMemoButton"
+        local btnName = struct.frame:gsub("%.", "_") .. "_CalCoreButton"
         local btn = CreateFrame("Button", btnName, parent)
         btn:SetSize(32, 32)
 
@@ -354,22 +354,22 @@ local function BlizzUI_Button(struct)
                 ["data"] = struct.data
             }
 
-            CM:AddMemo(memo)
+            CC:AddMemo(memo)
         end)
 
-        parent.CalMemoButton = btn
+        parent.CalCoreButton = btn
 
-        CM.trainerButtons[#CM.trainerButtons + 1] = parent.CalMemoButton
+        CC.trainerButtons[#CC.trainerButtons + 1] = parent.CalCoreButton
 
-        parent.CalMemoButton:SetShown(TM:IsEnabled() and
-                                          CM.db.profile.trainers.enable)
+        parent.CalCoreButton:SetShown(TM:IsEnabled() and
+                                          CC.db.profile.trainers.enable)
     end
 
     EventUtil.ContinueOnAddOnLoaded(struct.addon, CreateButton)
 end
 
 local function SetTrainerButtonsShown(shown)
-    for _, button in ipairs(CM.trainerButtons) do button:SetShown(shown) end
+    for _, button in ipairs(CC.trainerButtons) do button:SetShown(shown) end
 end
 
 local function OnButtonEnter(self)
@@ -420,12 +420,12 @@ local function SetupWindow(frame)
         end
 
         --[[ Bind task data and local icon ]]
-        local iconID = CM:GetTaskIcon(data)
+        local iconID = CC:GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
         row.Text:SetText(data.memo)
         row.Text:SetTextColor(WHITE_FONT_COLOR:GetRGBA())
 
-        row.tooltipTitle = CM.name
+        row.tooltipTitle = CC.name
         row.tooltipText = {data.memo}
         row:SetScript("OnEnter", OnButtonEnter)
         row:SetScript("OnLeave", OnButtonLeave)
@@ -436,8 +436,8 @@ local function SetupWindow(frame)
 
     frame.db = CreateDataProvider()
 
-    if #CM.db.profile.memos > 0 then
-        frame.db:InsertTable(CM.db.profile.memos)
+    if #CC.db.profile.memos > 0 then
+        frame.db:InsertTable(CC.db.profile.memos)
     end
     frame.scrollView:SetDataProvider(frame.db)
     frame:Hide()
@@ -445,18 +445,18 @@ end
 
 local function Initialize()
     if TM.initialized then return end
-    if not CM.profTrainerDB or not CM.classTrainerDB then
-        CM:LoadTrainerVars()
-        CM.profTrainerDB = CleanTrainerTable(CM.profTrainers)
-        CM.classTrainerDB = CleanTrainerTable(CM.classTrainers)
+    if not CC.profTrainerDB or not CC.classTrainerDB then
+        CC:LoadTrainerVars()
+        CC.profTrainerDB = CleanTrainerTable(CC.profTrainers)
+        CC.classTrainerDB = CleanTrainerTable(CC.classTrainers)
     end
 
-    if not CM.Frames.trainerFrame then
-        CM.Frames.trainerFrame = CM:Window(L["CalMemo Trainer Window"])
-        SetupWindow(CM.Frames.trainerFrame)
+    if not CC.Frames.trainerFrame then
+        CC.Frames.trainerFrame = CC:Window(L["CalCore Trainer Window"])
+        SetupWindow(CC.Frames.trainerFrame)
     end
 
-    for _, group in pairs(CM.blizzUI) do
+    for _, group in pairs(CC.blizzUI) do
         for _, struct in ipairs(group) do BlizzUI_Button(struct) end
     end
 
@@ -471,9 +471,9 @@ local function OnZoneChanged(self, event, ...)
 
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
     if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
-        CM:Yell(CM.db.profile.trainers.message)
+        CC:Yell(CC.db.profile.trainers.message)
     else
-        CM:Print(L["You have changed zones!"], zone, subzone)
+        CC:Print(L["You have changed zones!"], zone, subzone)
     end
 end
 
@@ -481,14 +481,14 @@ local function OnLevelChanged(self, event, ...)
     local _, _, newLevel = ...
 
     local level = tonumber(newLevel) or UnitLevel("player")
-    if CM:IsEven(level) then StaticPopup_Show("CALMEMO_TRAINER") end
+    if CC:IsEven(level) then StaticPopup_Show("CALCORE_TRAINER") end
 end
 
 function TM:OnEnable()
     Initialize()
-    SetTrainerButtonsShown(CM.db.profile.trainers.enable)
+    SetTrainerButtonsShown(CC.db.profile.trainers.enable)
 
-    local frame = CM.Frames.trainerFrame
+    local frame = CC.Frames.trainerFrame
     frame:RegisterEvent("ZONE_CHANGED")
     frame:RegisterEvent("ZONE_CHANGED_INDOORS")
     frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
@@ -509,7 +509,7 @@ end
 function TM:OnDisable()
     SetTrainerButtonsShown(false)
 
-    local frame = CM.Frames.trainerFrame
+    local frame = CC.Frames.trainerFrame
     if frame then
         frame:UnregisterAllEvents()
         frame:Hide()
@@ -517,33 +517,33 @@ function TM:OnDisable()
     trainerWatcher:UnregisterAllEvents()
 
     if HBDPins then
-        HBDPins:RemoveAllWorldMapIcons("CalMemo")
-        HBDPins:RemoveAllMinimapIcons("CalMemo")
+        HBDPins:RemoveAllWorldMapIcons("CalCore")
+        HBDPins:RemoveAllMinimapIcons("CalCore")
     end
 end
 
 function TM:RefreshProfile()
-    local frame = CM.Frames.trainerFrame
+    local frame = CC.Frames.trainerFrame
     if not frame or not frame.db then return end
 
     frame.db:Flush()
-    frame.db:InsertTable(CM.db.profile.memos)
+    frame.db:InsertTable(CC.db.profile.memos)
     UpdateTrainerFrameVisibility()
 end
 
-function CM:AddMemo(struct)
+function CC:AddMemo(struct)
     if not TM:IsEnabled() then return end
 
-    for i = #CM.db.profile.memos, 1, -1 do
-        if CM.db.profile.memos[i].category == struct.category then
-            StaticPopup_Show("CALMEMO_INFO_DIALOG",
+    for i = #CC.db.profile.memos, 1, -1 do
+        if CC.db.profile.memos[i].category == struct.category then
+            StaticPopup_Show("CALCORE_INFO_DIALOG",
                              L["You already added this Memo."])
             return
         end
     end
 
-    CM.db.profile.memos[#CM.db.profile.memos + 1] = struct
-    CM.Frames.trainerFrame.db:Insert(struct)
+    CC.db.profile.memos[#CC.db.profile.memos + 1] = struct
+    CC.Frames.trainerFrame.db:Insert(struct)
     UpdateTrainerFrameVisibility()
-    CM:Yell(L["Memo Added!"])
+    CC:Yell(L["Memo Added!"])
 end

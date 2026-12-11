@@ -1,13 +1,13 @@
 ## Interface: 16001
-## Title: CalMemo
-## Notes: A companion app for leveling.
+## Title: CalCore
+## Notes: A suite of leveling and profession tools.
 ## Author: calahil
 ## Version: 1.0
-## SavedVariables: CMDB, CMPrivateDB
-## SavedVariablesPerCharacter: CMCharacterDB
+## SavedVariables: CCDB, CCPrivateDB
+## SavedVariablesPerCharacter: CCCharacterDB
 ## OptionalDeps: Ace3
 ## RequiredInterface: 16001
-## IconTexture: Interface\AddOns\CalMemo\Media\icon.tga
+## IconTexture: Interface\AddOns\CalCore\Media\icon.tga
 
 Libs\lib.xml
 locales\locales.xml

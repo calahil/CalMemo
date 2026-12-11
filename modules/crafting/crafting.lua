@@ -1,6 +1,6 @@
-local CM, L, V, P, G = unpack(select(2, ...))
+local CC, L, V, P, G = unpack(select(2, ...))
 local MODNAME = "crafting"
-local TSM = CM:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
+local TSM = CC:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 
 local activeCraftTask
 local activeCraftCount = 0
@@ -11,9 +11,9 @@ local queueSetupPending = false
 local RECIPE_SELECTED_EVENT =
     "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
 
-CM.craftCount = 1
+CC.craftCount = 1
 
-StaticPopupDialogs["CALMEMO_FARM_ADVICE"] = {
+StaticPopupDialogs["CALCORE_FARM_ADVICE"] = {
     text = "%s",
     button1 = OKAY,
     timeout = 0,
@@ -22,7 +22,7 @@ StaticPopupDialogs["CALMEMO_FARM_ADVICE"] = {
     preferredIndex = 3
 }
 
-CM.options.args.crafting = {
+CC.options.args.crafting = {
         type = "group",
         name = L["Crafting Module"],
         args = {
@@ -31,14 +31,14 @@ CM.options.args.crafting = {
                 type = "toggle",
                 name = L["Enable Crafting Module"],
                 get = function(info)
-                    return CM.db.profile.crafting[info[#info]]
+                    return CC.db.profile.crafting[info[#info]]
                 end,
                 set = function(info, value)
-                    CM.db.profile.crafting[info[#info]] = value
+                    CC.db.profile.crafting[info[#info]] = value
                     if value then
-                        CM:EnableModule(MODNAME)
+                        CC:EnableModule(MODNAME)
                     else
-                        CM:DisableModule(MODNAME)
+                        CC:DisableModule(MODNAME)
                     end
                 end
             }
@@ -75,28 +75,28 @@ local function PurgeCraftTask(provider, task)
 end
 
 local function AddCraftTask(struct)
-    for i = #CM.db.profile.tasks, 1, -1 do
-        if CM.db.profile.tasks[i].recipeID == struct.recipeID then
-            StaticPopup_Show("CALMEMO_INFO_DIALOG",
+    for i = #CC.db.profile.tasks, 1, -1 do
+        if CC.db.profile.tasks[i].recipeID == struct.recipeID then
+            StaticPopup_Show("CALCORE_INFO_DIALOG",
                              L["You already added this Task."])
             return
         end
     end
 
-    CM.db.profile.tasks[#CM.db.profile.tasks + 1] = struct
-    InsertCraftTask(CM.Frames.craftingFrame.db, struct)
-    CM:Yell(L["Task Added!"])
+    CC.db.profile.tasks[#CC.db.profile.tasks + 1] = struct
+    InsertCraftTask(CC.Frames.craftingFrame.db, struct)
+    CC:Yell(L["Task Added!"])
 end
 
 local function RemoveCraftTask(struct)
-    for i = #CM.db.profile.tasks, 1, -1 do
-        if CM.db.profile.tasks[i].recipeID == struct.recipeID then
-            table.remove(CM.db.profile.tasks, i)
+    for i = #CC.db.profile.tasks, 1, -1 do
+        if CC.db.profile.tasks[i].recipeID == struct.recipeID then
+            table.remove(CC.db.profile.tasks, i)
         end
     end
 
-    PurgeCraftTask(CM.Frames.craftingFrame.db, struct)
-    CM:Yell(L["Task Completed!"])
+    PurgeCraftTask(CC.Frames.craftingFrame.db, struct)
+    CC:Yell(L["Task Completed!"])
 end
 
 local function GetSelectedRecipeDetails()
@@ -141,7 +141,7 @@ local function GetSelectedRecipeDetails()
 end
 
 local function ShowFarmingSuggestions(details, craftQty)
-    local farming = CM:GetModule("farming", true)
+    local farming = CC:GetModule("farming", true)
     if not farming or not farming:IsEnabled() then return end
 
     local lines = {}
@@ -165,7 +165,7 @@ local function ShowFarmingSuggestions(details, craftQty)
                 else
                     lines[#lines + 1] = L["%s: need %d more. %s"]:format(
                                             reagent.name, shortage,
-                                            L["No CalMemo location history yet."])
+                                            L["No CalCore location history yet."])
                 end
             end
         end
@@ -174,7 +174,7 @@ local function ShowFarmingSuggestions(details, craftQty)
     if #lines > 0 then
         local title = L["Farming suggestions for %s"]:format(
                           details.recipeName)
-        StaticPopup_Show("CALMEMO_FARM_ADVICE",
+        StaticPopup_Show("CALCORE_FARM_ADVICE",
                          title .. "\n\n" .. table.concat(lines, "\n"))
     end
 end
@@ -184,14 +184,14 @@ local function SetupProfessionQueueControls()
 
     local parent = ProfessionsFrame and ProfessionsFrame.CraftingPage
     if not parent then return end
-    if parent.CalMemoQueueBar then
-        queueBar = parent.CalMemoQueueBar
+    if parent.CalCoreQueueBar then
+        queueBar = parent.CalCoreQueueBar
         queueBar:Show()
         return
     end
     if not parent.CreateAllButton then
-        if not parent.CalMemoQueueHooked then
-            parent.CalMemoQueueHooked = true
+        if not parent.CalCoreQueueHooked then
+            parent.CalCoreQueueHooked = true
             parent:HookScript("OnShow", function()
                 if TSM:IsEnabled() then SetupProfessionQueueControls() end
             end)
@@ -203,7 +203,7 @@ local function SetupProfessionQueueControls()
     bar:SetSize(220, 26)
     -- Anchor above or beside the Craft / Create All buttons at the bottom-right 
     bar:SetPoint("BOTTOMLEFT", parent.CreateAllButton, "TOPLEFT", 10, 14)
-    parent.CalMemoQueueBar = bar
+    parent.CalCoreQueueBar = bar
     queueBar = bar
 
     -- 1. Decrement (-) Button
@@ -279,7 +279,7 @@ local function SetupProfessionQueueControls()
         local qty = GetQuantity()
         local details = GetSelectedRecipeDetails() -- From previous step
         if not details then
-            print("CalMemo: Select a recipe before adding it to the task list.")
+            print("CalCore: Select a recipe before adding it to the task list.")
             return
         end
         local mats = {}
@@ -380,20 +380,20 @@ local function TryCraftPendingRecipe(pending)
     local quantityInput = page.CreateMultipleInputBox
     if not quantityInput or not quantityInput:IsShown() or
         not quantityInput:IsEnabled() then
-        print("CalMemo: Quantity input is unavailable for this recipe.")
+        print("CalCore: Quantity input is unavailable for this recipe.")
         return
     end
 
     local requestedQty = math.floor(pending.craftQty)
     local maxQty = page:GetCraftableCount()
     if type(maxQty) ~= "number" then
-        print("CalMemo: Could not determine the craftable quantity.")
+        print("CalCore: Could not determine the craftable quantity.")
         return
     end
     local appliedQty = math.min(requestedQty, maxQty)
 
     if appliedQty < 1 then
-        print("CalMemo: No crafts are currently available.")
+        print("CalCore: No crafts are currently available.")
         return
     end
 
@@ -401,13 +401,13 @@ local function TryCraftPendingRecipe(pending)
 
     if appliedQty < requestedQty then
         print(
-            ("CalMemo: Set quantity to %d; only that many crafts are currently available."):format(
+            ("CalCore: Set quantity to %d; only that many crafts are currently available."):format(
                 appliedQty))
     end
 
     pending.data.craftReady = true
 
-    local frame = CM.Frames.craftingFrame
+    local frame = CC.Frames.craftingFrame
     local node = frame.db:FindElementDataByPredicate(function(candidate)
         local data = candidate:GetData()
         return data.isParent and data.recipeID == pending.recipeID
@@ -428,7 +428,7 @@ local function CraftItem(data)
 
     if type(data.recipeID) ~= "number" or type(data.craftQty) ~= "number" or
         data.craftQty < 1 then
-        print("CalMemo: This task is missing a valid recipe ID or quantity.")
+        print("CalCore: This task is missing a valid recipe ID or quantity.")
         return
     end
 
@@ -466,7 +466,7 @@ local function CraftItem(data)
 
         FinishPendingCraft(pending)
         print(
-            "CalMemo: Could not open that recipe. Check that you have learned it.")
+            "CalCore: Could not open that recipe. Check that you have learned it.")
     end)
 end
 
@@ -533,7 +533,7 @@ local function SetupWindow(frame)
         end
 
         --[[ Bind task data and local icon ]]
-        local iconID = CM:GetTaskIcon(data)
+        local iconID = CC:GetTaskIcon(data)
         row.Icon:SetTexture(iconID)
         local pageIsOpenForTask = false
         if data.isParent then
@@ -611,7 +611,7 @@ local function SetupWindow(frame)
                                   (data.craftReady == true or
                                       pageIsOpenForTask))
 
-        row.tooltipTitle = CM.name
+        row.tooltipTitle = CC.name
         row.tooltipText = {
             data.memo or data.name or "", " ",
             "|cffeda55fLeft-Click|r to craft item(s)."
@@ -625,21 +625,21 @@ local function SetupWindow(frame)
 
     frame.db = CreateTreeDataProvider()
 
-    if not CM.db.profile.tasks then CM.db.profile.tasks = {} end
+    if not CC.db.profile.tasks then CC.db.profile.tasks = {} end
 
-    for _, task in ipairs(CM.db.profile.tasks) do InsertCraftTask(frame.db, task) end
+    for _, task in ipairs(CC.db.profile.tasks) do InsertCraftTask(frame.db, task) end
     frame.scrollView:SetDataProvider(frame.db)
 end
 
 function TSM:Initialize()
-    if CM.Frames.craftingFrame then return end
-    CM.Frames.craftingFrame = CM:Window(L["CalMemo Crafting Window"])
-    SetupWindow(CM.Frames.craftingFrame)
+    if CC.Frames.craftingFrame then return end
+    CC.Frames.craftingFrame = CC:Window(L["CalCore Crafting Window"])
+    SetupWindow(CC.Frames.craftingFrame)
 end
 
 function TSM:OnEnable()
     self:Initialize()
-    CM.Frames.craftingFrame:Show()
+    CC.Frames.craftingFrame:Show()
     craftEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
     RequestProfessionQueueControls()
 end
@@ -647,7 +647,7 @@ end
 function TSM:OnDisable()
     craftEvents:UnregisterAllEvents()
     if queueBar then queueBar:Hide() end
-    if CM.Frames.craftingFrame then CM.Frames.craftingFrame:Hide() end
+    if CC.Frames.craftingFrame then CC.Frames.craftingFrame:Hide() end
 
     activeCraftTask = nil
     activeCraftCount = 0
@@ -658,11 +658,11 @@ function TSM:OnDisable()
 end
 
 function TSM:RefreshProfile()
-    local frame = CM.Frames.craftingFrame
+    local frame = CC.Frames.craftingFrame
     if not frame or not frame.db then return end
 
     frame.db:Flush()
-    for _, task in ipairs(CM.db.profile.tasks) do
+    for _, task in ipairs(CC.db.profile.tasks) do
         InsertCraftTask(frame.db, task)
     end
 end

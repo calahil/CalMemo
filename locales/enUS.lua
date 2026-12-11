@@ -1,15 +1,15 @@
 ﻿-- US English Localization
 local AceLocale = LibStub:GetLibrary("AceLocale-3.0")
-local L = AceLocale:NewLocale("CalMemo", "enUS", true)
+local L = AceLocale:NewLocale("CalCore", "enUS", true)
 
-L["Welcome to |cff0070deCalMemo|r "] = true
+L["Welcome to |cff0070deCalCore|r "] = true
 
 --Config Text
-L["A tool to make leveling and crafting easier by keeping track of your tasks and memos."] = true
+L["A suite of leveling and profession tools."] = true
 L["Debug Mode"] = true
 
 --Trainer Module
-L["CalMemo Trainer Window"] = true
+L["CalCore Trainer Window"] = true
 L["Trainer Module"] = true
 L["Enable Trainer Module"] = true
 L["Message"] = true
@@ -17,31 +17,31 @@ L["The message to be displayed when you get home."] = true
 L["<Your Message>"] = true
 L["Show on Screen"] = true
 L["Whether to show the message on screen or in chat when you get home."] = true
-L["CalMemo: %s is at %.1f, %.1f"] = true
+L["CalCore: %s is at %.1f, %.1f"] = true
 L["Task: '"] = true
 L["' is complete"] = true
-L["CalMemo: No matching trainer for "] = true
+L["CalCore: No matching trainer for "] = true
 L[" in this city."] = true
 
 --Minimap Config
 L["Minimap"] = true
-L["CalMemo"] = true
+L["CalCore"] = true
 L["|cffeda55fLeft-Click|r to toggle memo window."] = true
 L["|cffeda55fRight-Click|r to open addon settings."] = true
 L["You have changed zones!"] = true
 
 --Crafting
-L["CalMemo Crafting Window"] = true
+L["CalCore Crafting Window"] = true
 L["Crafting Module"] = true
 L["Enable Crafting Module"] = true
 L["Crafted %s (%d/%d)"] = true
-L["CalMemo: Quantity input is unavailable for this recipe."] = true
-L["CalMemo: No crafts are currently available."] = true
-L["CalMemo: This task is missing a valid recipe ID or quantity."] = true
-L["CalMemo: Could not open that recipe. Check that you have learned it."] = true
+L["CalCore: Quantity input is unavailable for this recipe."] = true
+L["CalCore: No crafts are currently available."] = true
+L["CalCore: This task is missing a valid recipe ID or quantity."] = true
+L["CalCore: Could not open that recipe. Check that you have learned it."] = true
 L["Farming suggestions for %s"] = true
 L["%s: need %d more. Best observed: %s (%.1f/hour, %d found over %s in %d sessions)%s"] = true
-L["No CalMemo location history yet."] = true
+L["No CalCore location history yet."] = true
 L[" (provisional)"] = true
 L["%s: need %d more. %s"] = true
 
@@ -50,12 +50,12 @@ L["Farming Module"] = true
 L["Enable Farming Module"] = true
 L["Open Farming Window"] = true
 L["Enable the Farming module to open its window."] = true
-L["Use /cm farm to open the farming window."] = true
+L["Use /cc farm to open the farming window."] = true
 L["Unknown area"] = true
 L["Unknown subzone"] = true
 L["Item %d"] = true
 L["Delete all farming history for %s?"] = true
-L["CalMemo Farming History"] = true
+L["CalCore Farming History"] = true
 L["Tracked"] = true
 L["Ignored"] = true
 L["Session History"] = true
