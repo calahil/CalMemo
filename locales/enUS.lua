@@ -122,3 +122,10 @@ L["reset"] = true
 L["defaults"] = true
 L["Command Unknown."] = true
 L["Can not do that while in combat"] = true
+
+--Talents
+L["Talent Build Guide"] = true
+L["Enable Talent Build Guide"] = true
+L["Build"] = true
+L["No builds available for this class."] = true
+L["Unable to select that talent in the talent tree."] = true

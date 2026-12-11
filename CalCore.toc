@@ -20,3 +20,5 @@ modules\trainer\class_trainers.lua
 modules\trainer\prof_trainers.lua
 modules\farming\farming.lua
 modules\crafting\crafting.lua
+modules\talents\talent_builds.lua
+modules\talents\talents.lua

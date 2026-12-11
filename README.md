@@ -1,12 +1,16 @@
 # CalCore
 
-CalCore is a World of Warcraft Classic Era suite of leveling and profession tools. Its modules help you find trainers, track farming results, and plan crafting around the materials you need.
+CalCore is a World of Warcraft Classic Era suite of leveling and profession tools. Its modules help you find trainers, follow a talent build, track farming results, and plan crafting around the materials you need.
 
 ## Modules
 
 ### Trainer
 
 Keep class and profession trainer reminders, then find a matching trainer on your current map. CalCore routes to the closest class trainer or the highest-tier profession trainer available there. Use the TomTom waypoint when TomTom is installed; otherwise, CalCore uses its built-in map and minimap pins.
+
+### Talent Builds
+
+Open the class-icon tab at the lower-left of the talent window to slide out the build guide. Choose a build for your class and follow its ordered talent list. Ranks already learned are disabled; clicking an unlearned rank selects and highlights its talent without spending a point.
 
 ### Farming
 

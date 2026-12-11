@@ -60,6 +60,7 @@ StaticPopupDialogs["CALCORE_INFO_DIALOG"] = {
 
 CC.ver = GetAddOnMetadata(addonName, "Version")
 CC.addonName = addonName
+CC.icon = GetAddOnMetadata(addonName, "IconTexture")
 
 CC.playerClass = select(2, UnitClass("player"))
 CC.playerName = UnitName("player")
@@ -72,6 +73,7 @@ CC.DF["profile"] = {
     trainers = {enable = true, message = "Welcome Home!", showOnScreen = true},
     crafting = {enable = true},
     farming = {enable = true},
+    talents = {enable = true},
     player = {prof1 = "", prof2 = ""},
     memos = {},
     tasks = {}
@@ -170,7 +172,7 @@ function CC:OnInitialize()
     })
     LDBIcon:Register("CalCore", calCoreLDB, self.db.global.minimap)
 
-    for _, name in ipairs({"trainers", "crafting", "farming"}) do
+    for _, name in ipairs({"trainers", "crafting", "farming", "talents"}) do
         local module = self:GetModule(name, true)
         if module then
             module:SetEnabledState(self.db.profile[name].enable)
@@ -183,7 +185,7 @@ end
 
 function CC:UpdateAll()
     self.global = self.db.global
-    for _, name in ipairs({"trainers", "crafting", "farming"}) do
+    for _, name in ipairs({"trainers", "crafting", "farming", "talents"}) do
         local module = self:GetModule(name, true)
         local enabled = self.db.profile[name].enable
         if module and module:IsEnabled() ~= enabled then
