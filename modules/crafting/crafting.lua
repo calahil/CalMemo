@@ -631,14 +631,14 @@ local function SetupWindow(frame)
     frame.scrollView:SetDataProvider(frame.db)
 end
 
-function TSM:Initialize()
+local function Initialize()
     if CC.Frames.craftingFrame then return end
     CC.Frames.craftingFrame = CC:Window(L["CalCore Crafting Window"])
     SetupWindow(CC.Frames.craftingFrame)
 end
 
 function TSM:OnEnable()
-    self:Initialize()
+    Initialize()
     CC.Frames.craftingFrame:Show()
     craftEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
     RequestProfessionQueueControls()

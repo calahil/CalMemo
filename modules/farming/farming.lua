@@ -519,7 +519,7 @@ CC.options.args.farming = {
     }
 }
 
-function FM:Initialize()
+local function Initialize()
     if CC.Frames.farmingFrame then return end
 
     local frame = CreateFrame("Frame", "CalCoreFarmingFrame", UIParent,
@@ -555,9 +555,9 @@ function FM:Initialize()
     frame.sessionButton:SetPoint("TOPLEFT", frame.status, "BOTTOMLEFT", 0, -8)
     frame.sessionButton:SetScript("OnClick", function()
         if GetSession(GetData()) then
-            self:StopSession()
+            FM:StopSession()
         else
-            self:StartSession()
+            FM:StartSession()
         end
     end)
 
@@ -577,7 +577,7 @@ function FM:Initialize()
         tab:SetScript("OnClick", function(button)
             frame.activeTab = button:GetID()
             PanelTemplates_SetTab(frame, frame.activeTab)
-            self:RefreshWindow()
+            FM:RefreshWindow()
         end)
         frame.tabs[index] = tab
     end
@@ -610,7 +610,7 @@ function FM:Initialize()
             info.text = L["Track"]
             info.func = function()
                 GetData().ignoredItems[itemID] = nil
-                self:RefreshWindow()
+                FM:RefreshWindow()
             end
             UIDropDownMenu_AddButton(info, level)
             info = UIDropDownMenu_CreateInfo()
@@ -619,7 +619,7 @@ function FM:Initialize()
             info.text = L["Ignore"]
             info.func = function()
                 SetIgnored(itemID, itemName, false)
-                self:RefreshWindow()
+                FM:RefreshWindow()
             end
             UIDropDownMenu_AddButton(info, level)
             info = UIDropDownMenu_CreateInfo()
@@ -666,7 +666,7 @@ function FM:Initialize()
     end)
 
     CC.Frames.farmingFrame = frame
-    self:RefreshWindow()
+    FM:RefreshWindow()
 end
 
 function FM:RefreshWindow()
@@ -989,7 +989,7 @@ function FM:OnPlayerLogout()
 end
 
 function FM:OnEnable()
-    self:Initialize()
+    Initialize()
     local data = GetData()
     if GetSession(data) then
         local session = GetSession(data)
