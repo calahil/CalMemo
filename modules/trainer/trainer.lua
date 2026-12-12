@@ -504,7 +504,9 @@ local function Initialize()
     end
 
     if not CC.Frames.trainerFrame then
-        CC.Frames.trainerFrame = CC:Window(L["CalCore Trainer Window"])
+        CC.Frames.trainerFrame = CC:Window(L["CalCore Trainer Window"], { width = 340, height = 250 })
+        CC.Frames.trainerFrame:ClearAllPoints()
+        CC.Frames.trainerFrame:SetPoint("BOTTOMLEFT")
         SetupWindow(CC.Frames.trainerFrame)
     end
 

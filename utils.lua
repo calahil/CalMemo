@@ -81,11 +81,11 @@ local MinimizedSize = 40
 function CC:IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
 ---------------------
 -- Frame Functions --
----------------------
-local function baseFrame(name)
+--------------------- 
+function CC:BaseFrame(name, size)
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
-    f.DefaultSize = { width = 340, height = 440 }
+    f.DefaultSize = { width = size.width, height = size.height}
     f:SetSize(f.DefaultSize.width, MinimizedSize)
     f:SetPoint("TOPLEFT")
     f:SetMovable(true)
@@ -97,40 +97,13 @@ local function baseFrame(name)
     f.CloseButton:SetSize(20, 20)
     f.CloseButton:SetPoint("TOPRIGHT", -3, -1)
     f.TitleText:SetText(name)
+    f.CustomFrames = {}
 
     if f.Bg then f.Bg:SetAlpha(0.5) end
     if f.InsetBg then
         f.InsetBg:SetColorTexture(0, 0, 0, 0.5)
         f.InsetBg:SetAlpha(0.5)
     end
-    return f
-end
-
-function CC:MoneyPopup(name)
-    local f = baseFrame(name)
-    f:SetSize(250,250)
-    f:ClearAllPoints()
-    f:SetPoint("CENTER")
-    f.moneyFrame = CreateFrame("Frame", "Money", f, "SmallMoneyFrameTemplate")
-    f.moneyFrame:SetPoint("CENTER")
-
-    return f
-end
-
-function CC:Window(name)
-    --[[ Main Frame ]]
-    local f = baseFrame(name)
-    local inset = f
-
-    --[[ Scroll Box ]]
-    f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
-    f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, -52)
-    f.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
-
-    --[[ Scroll Bar ]]
-    f.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
-    f.scrollBar:SetPoint("TOPLEFT", f.scrollBox, "TOPRIGHT", -22, 26)
-    f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
 
     local bodyRegions = {
         "Bg", "InsetBg", "LeftBorder", "RightBorder", "BottomBorder",
@@ -167,8 +140,9 @@ function CC:Window(name)
         end
 
         --parchment:Show()
-        f.scrollBox:Show()
-        f.scrollBar:Show()
+        for i, v in ipairs(f.CustomFrames) do
+            v:Show()
+        end
         SetBodyShown(true)
         f:SetSize(f.DefaultSize.width, f.DefaultSize.height)
     end)
@@ -180,11 +154,40 @@ function CC:Window(name)
         end
 
         --parchment:Hide()
-        f.scrollBox:Hide()
-        f.scrollBar:Hide()
+         for i, v in ipairs(f.CustomFrames) do
+            v:Hide()
+        end
         SetBodyShown(false)
         f:SetSize(f.DefaultSize.width, MinimizedSize)
     end)
+
+    if CC:IsMaximized(f) then
+        f.btn:Maximize()
+    else
+        f.btn:Minimize()
+    end
+
+    return f
+end
+
+function CC:Window(name, size)
+    --[[ Main Frame ]]
+    local f = CC:BaseFrame(name, size)
+    local inset = f
+
+    --[[ Scroll Box ]]
+    f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")
+    f.scrollBox:SetPoint("TOPLEFT", inset, "TOPLEFT", 0, -52)
+    f.scrollBox:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", 0, 8)
+
+    f.CustomFrames[#f.CustomFrames+1] = f.scrollBox
+
+    --[[ Scroll Bar ]]
+    f.scrollBar = CreateFrame("EventFrame", nil, inset, "MinimalScrollBar")
+    f.scrollBar:SetPoint("TOPLEFT", f.scrollBox, "TOPRIGHT", -22, 26)
+    f.scrollBar:SetPoint("BOTTOMLEFT", f.scrollBox, "BOTTOMRIGHT", -22, 0)
+
+    f.CustomFrames[#f.CustomFrames+1] = f.scrollBar
 
     if CC:IsMaximized(f) then
         f.btn:Maximize()

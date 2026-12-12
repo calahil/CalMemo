@@ -72,7 +72,7 @@ local function GetLocationKey(location)
         return tostring(location.mapID) .. ":" .. location.subzoneName
     end
     return "unlocated:" .. (location.zoneName or "") .. ":" ..
-               (location.subzoneName or "")
+        (location.subzoneName or "")
 end
 
 local function GetOrCreateLocation(session, location)
@@ -102,7 +102,7 @@ local function AddHotspotCount(locationEntry, itemID, quantity, location)
     local key = ("%.3f:%.3f"):format(roundedX, roundedY)
     local hotspot = locationEntry.hotspots[key]
     if not hotspot then
-        hotspot = {x = 0, y = 0, samples = 0, items = {}}
+        hotspot = { x = 0, y = 0, samples = 0, items = {} }
         locationEntry.hotspots[key] = hotspot
     end
 
@@ -177,23 +177,23 @@ local function AggregateSession(data, session)
             zone.observedSeconds = zone.observedSeconds or 0
             zone.items = type(zone.items) == "table" and zone.items or {}
             zone.subzones = type(zone.subzones) == "table" and zone.subzones or
-                                {}
+                {}
             zone.zoneName = location.zoneName
             zone.observedSeconds = zone.observedSeconds +
-                                       location.observedSeconds
+                location.observedSeconds
             sessionZones[zoneID] = true
 
             local subzoneName = location.subzoneName
             local subzone = zone.subzones[subzoneName]
             if not subzone then
-                subzone = {observedSeconds = 0, items = {}}
+                subzone = { observedSeconds = 0, items = {} }
                 zone.subzones[subzoneName] = subzone
             end
             subzone.observedSeconds = subzone.observedSeconds or 0
             subzone.items = type(subzone.items) == "table" and subzone.items or
-                                {}
+                {}
             subzone.observedSeconds = subzone.observedSeconds +
-                                          location.observedSeconds
+                location.observedSeconds
 
             for itemID, quantity in pairs(location.items) do
                 zone.items[itemID] = (zone.items[itemID] or 0) + quantity
@@ -213,9 +213,9 @@ local function AggregateSession(data, session)
                 itemZone.count = itemZone.count or 0
                 itemZone.sessionCount = itemZone.sessionCount or 0
                 itemZone.subzones = type(itemZone.subzones) == "table" and
-                                        itemZone.subzones or {}
+                    itemZone.subzones or {}
                 itemZone.hotspots = type(itemZone.hotspots) == "table" and
-                                        itemZone.hotspots or {}
+                    itemZone.hotspots or {}
                 itemZone.count = itemZone.count + quantity
                 itemZone.zoneName = location.zoneName
                 itemZone.subzones[subzoneName] =
@@ -242,15 +242,15 @@ local function AggregateSession(data, session)
                         itemHotspot.count = itemHotspot.count + hotspotQuantity
                         itemHotspot.lastSeen = session.endTime
                         itemHotspot.x = (itemHotspot.x *
-                                            (itemHotspot.samples -
-                                                hotspotSource.samples) +
-                                            hotspotSource.x) /
-                                            itemHotspot.samples
+                                (itemHotspot.samples -
+                                    hotspotSource.samples) +
+                                hotspotSource.x) /
+                            itemHotspot.samples
                         itemHotspot.y = (itemHotspot.y *
-                                            (itemHotspot.samples -
-                                                hotspotSource.samples) +
-                                            hotspotSource.y) /
-                                            itemHotspot.samples
+                                (itemHotspot.samples -
+                                    hotspotSource.samples) +
+                                hotspotSource.y) /
+                            itemHotspot.samples
                     end
                 end
             end
@@ -404,7 +404,7 @@ local function GetSortedItems(data, ignoredOnly)
             if not included[itemID] then
                 entries[#entries + 1] = {
                     itemID = itemID,
-                    item = {name = ignored.name, totalLooted = 0},
+                    item = { name = ignored.name, totalLooted = 0 },
                     ignored = true
                 }
             end
@@ -424,7 +424,7 @@ end
 local function GetSortedSessions(data)
     local entries = {}
     for sessionID, session in pairs(data.sessions) do
-        entries[#entries + 1] = {sessionID = sessionID, session = session}
+        entries[#entries + 1] = { sessionID = sessionID, session = session }
     end
     table.sort(entries, function(a, b)
         return (a.session.startTime or 0) > (b.session.startTime or 0)
@@ -467,7 +467,7 @@ end
 
 local function SetIgnored(itemID, itemName, deleteHistory)
     local data = GetData()
-    data.ignoredItems[itemID] = {name = itemName, ignoredAt = time()}
+    data.ignoredItems[itemID] = { name = itemName, ignoredAt = time() }
     if deleteHistory then RemoveItemHistory(data, itemID) end
 end
 
@@ -521,36 +521,21 @@ CC.options.args.farming = {
 
 local function Initialize()
     if CC.Frames.farmingFrame then return end
-
-    local frame = CreateFrame("Frame", "CalCoreFarmingFrame", UIParent,
-                              "BasicFrameTemplateWithInset")
-    frame:SetSize(330, 500)
-    frame:SetPoint("BOTTOMRIGHT")
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame.TitleText:SetText(L["CalCore Farming History"])
-    frame:SetFrameStrata("DIALOG")
-    frame.CloseButton:SetSize(20,20)
-    frame.CloseButton:SetPoint("TOPRIGHT", -3,-1)
-    frame:Hide()
-
-    if frame.Bg then frame.Bg:SetAlpha(0.5) end
-    if frame.InsetBg then 
-        frame.InsetBg:SetColorTexture(0, 0, 0, 0.5)
-        frame.InsetBg:SetAlpha(0.5)
-    end
+    local eventFrame = CreateFrame("Frame", "CalFarmMouseOverFrame")
+    local frame = CC:BaseFrame(L["CalCore Farming History"], { width = 330, height = 500 })
+    eventFrame:SetSize(250, 350)
+    eventFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 
     frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
     frame.status:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -38)
     frame.status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -38)
     frame.status:SetJustifyH("LEFT")
+    frame.status:SetWordWrap(true)
+    frame.CustomFrames[#frame.CustomFrames + 1] = frame.status
 
     frame.sessionButton = CreateFrame("Button", nil, frame,
-                                      "UIPanelButtonTemplate")
+        "UIPanelButtonTemplate")
     frame.sessionButton:SetSize(100, 24)
     frame.sessionButton:SetPoint("TOPLEFT", frame.status, "BOTTOMLEFT", 0, -8)
     frame.sessionButton:SetScript("OnClick", function()
@@ -560,19 +545,20 @@ local function Initialize()
             FM:StartSession()
         end
     end)
+    frame.CustomFrames[#frame.CustomFrames + 1] = frame.sessionButton
 
     frame.activeTab = 1
     frame.tabs = {}
-    local tabLabels = {L["Tracked"], L["Ignored"], L["Session History"]}
-    local tabOffsets = {12, 92, 172}
-    local tabWidths = {80, 80, 140}
+    local tabLabels = { L["Tracked"], L["Ignored"], L["Session History"] }
+    local tabOffsets = { 12, 92, 172 }
+    local tabWidths = { 80, 80, 140 }
     for index, label in ipairs(tabLabels) do
         local tab = CreateFrame("Button", "CalCoreFarmingFrameTab" .. index,
-                                frame, "PanelTabButtonTemplate")
+            frame, "PanelTabButtonTemplate")
         tab:SetID(index)
         tab:SetText(label)
         tab:SetSize(tabWidths[index], 24)
-        tab:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", tabOffsets[index], 20)
+        tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", tabOffsets[index], -2)
         tab:Show()
         tab:SetScript("OnClick", function(button)
             frame.activeTab = button:GetID()
@@ -580,23 +566,24 @@ local function Initialize()
             FM:RefreshWindow()
         end)
         frame.tabs[index] = tab
+        frame.CustomFrames[#frame.CustomFrames + 1] = tab
     end
     frame.numTabs = #frame.tabs
     PanelTemplates_SetTab(frame, frame.activeTab)
 
     frame.scroll = CreateFrame("ScrollFrame", nil, frame,
-                               "UIPanelScrollFrameTemplate")
+        "UIPanelScrollFrameTemplate")
     frame.scroll:SetPoint("TOPLEFT", frame.sessionButton, "BOTTOMLEFT", -2, -10)
-    frame.scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 40)
+    frame.scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -30, 8)
     frame.content = CreateFrame("Frame", nil, frame.scroll)
     frame.content:SetSize(1, 1)
     frame.emptyMessage = frame.content:CreateFontString(nil, "OVERLAY",
-                                                        "GameFontHighlight")
+        "GameFontHighlight")
     frame.emptyMessage:SetPoint("TOPLEFT", frame.content, "TOPLEFT", 8, -8)
     frame.scroll:SetScrollChild(frame.content)
     frame.rows = {}
     frame.contextMenu = CreateFrame("Frame", nil, UIParent,
-                                    "UIDropDownMenuTemplate")
+        "UIDropDownMenuTemplate")
     UIDropDownMenu_Initialize(frame.contextMenu, function(_, level)
         if level ~= 1 then return end
         local itemID = frame.contextItemID
@@ -629,7 +616,7 @@ local function Initialize()
         info.text = L["Delete History"]
         info.func = function()
             StaticPopup_Show("CALCORE_FARM_DELETE_HISTORY", itemName, nil,
-                             {itemID = itemID, itemName = itemName})
+                { itemID = itemID, itemName = itemName })
         end
         UIDropDownMenu_AddButton(info, level)
     end, "MENU")
@@ -642,6 +629,8 @@ local function Initialize()
     end)
 
     local function SetChromeAlpha(alpha)
+        if not CC:IsMaximized(frame) then return end
+
         for i = 1, select("#", frame:GetRegions()) do
             local region = select(i, frame:GetRegions())
             if region:GetObjectType() == "Texture" then -- and region ~= frame.InsetBg then
@@ -650,21 +639,33 @@ local function Initialize()
         end
         if frame.scroll.ScrollBar then frame.scroll.ScrollBar:SetAlpha(alpha) end
         if frame.TitleText then frame.TitleText:SetAlpha(alpha) end
-        if frame.status then frame.status:SetAlpha(alpha) end
+        if frame.status and alpha == 1 then
+            frame.status:Show()
+            frame.emptyMessage:Show()
+        else
+            frame.status:Hide()
+            frame.emptyMessage:Hide()
+        end
         if frame.sessionButton then frame.sessionButton:SetAlpha(alpha) end
         if frame.CloseButton then frame.CloseButton:SetAlpha(alpha) end
 
         for _, tab in ipairs(frame.tabs) do tab:SetAlpha(alpha) end
     end
 
-    frame:SetScript("OnEnter", function() SetChromeAlpha(1) end)
+    eventFrame:SetScript("OnEnter", function() SetChromeAlpha(1) end)
 
-    frame:SetScript("OnLeave", function()
+    eventFrame:SetScript("OnLeave", function()
         C_Timer.After(0, function()
-            if not frame:IsMouseOver() then SetChromeAlpha(0) end
+            if not eventFrame:IsMouseOver() then SetChromeAlpha(0) end
         end)
     end)
+    frame.CustomFrames[#frame.CustomFrames + 1] = frame.scroll
 
+    if CC:IsMaximized(frame) then
+        frame.btn:Maximize()
+    else
+        frame.btn:Minimize()
+    end
     CC.Frames.farmingFrame = frame
     FM:RefreshWindow()
 end
@@ -678,7 +679,7 @@ function FM:RefreshWindow()
     if session then
         local elapsed = session.duration or 0
         frame.status:SetText(L["Session active: %s"]:format(SecondsToTime(
-                                                                elapsed)))
+            elapsed)))
         frame.sessionButton:SetText(L["Stop Session"])
     else
         frame.status:SetText(L["No active farming session."])
@@ -688,7 +689,7 @@ function FM:RefreshWindow()
     local showingSessions = frame.activeTab == 3
     local showingIgnored = frame.activeTab == 2
     local entries = showingSessions and GetSortedSessions(data) or
-                        GetSortedItems(data, showingIgnored)
+        GetSortedItems(data, showingIgnored)
     local rowHeight = 32
     frame.content:SetHeight(math.max(1, #entries * rowHeight))
     for index, entry in ipairs(entries) do
@@ -703,7 +704,7 @@ function FM:RefreshWindow()
             row.icon:SetSize(24, 24)
             row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
             row.text = row:CreateFontString(nil, "OVERLAY",
-                                            "GameFontHighlightSmall")
+                "GameFontHighlightSmall")
             row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
             row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
             row.text:SetJustifyH("LEFT")
@@ -712,7 +713,7 @@ function FM:RefreshWindow()
 
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", frame.content, "TOPLEFT", 0,
-                     -((index - 1) * rowHeight))
+            -((index - 1) * rowHeight))
         row.text:ClearAllPoints()
         row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
         row.text:SetPoint("RIGHT", row, "RIGHT", -8, 0)
@@ -722,33 +723,33 @@ function FM:RefreshWindow()
             local sessionID = rowEntry.sessionID
             row:SetScript("OnMouseUp", nil)
             local interrupted = history.interrupted and L[" (interrupted)"] or
-                                    ""
+                ""
             row.text:SetText(L["%s | %s | %s | %d item types%s"]:format(date(
-                                                                            "%Y-%m-%d %H:%M",
-                                                                            history.startTime or
-                                                                                time()),
-                                                                        SecondsToTime(
-                                                                            history.duration or
-                                                                                0),
-                                                                        GetSessionZoneNames(
-                                                                            history),
-                                                                        CC:tcount(
-                                                                            history.items or
-                                                                                {}),
-                                                                        interrupted))
+                    "%Y-%m-%d %H:%M",
+                    history.startTime or
+                    time()),
+                SecondsToTime(
+                    history.duration or
+                    0),
+                GetSessionZoneNames(
+                    history),
+                CC:tcount(
+                    history.items or
+                    {}),
+                interrupted))
             row.icon:SetTexture(CC.icons.DEFAULT)
             row:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(L["Session %d"]:format(sessionID))
                 GameTooltip:AddLine(L["Started: %s"]:format(date(
-                                                                "%Y-%m-%d %H:%M",
-                                                                history.startTime or
-                                                                    time())), 1,
-                                    1, 1)
+                        "%Y-%m-%d %H:%M",
+                        history.startTime or
+                        time())), 1,
+                    1, 1)
                 GameTooltip:AddLine(L["Duration: %s"]:format(SecondsToTime(
-                                                                 history.duration or
-                                                                     0)), 1, 1,
-                                    1)
+                        history.duration or
+                        0)), 1, 1,
+                    1)
                 if history.interrupted then
                     GameTooltip:AddLine(L["Interrupted session"], 1, 0.6, 0.2)
                 end
@@ -767,12 +768,12 @@ function FM:RefreshWindow()
                     for _, location in ipairs(locations) do
                         local subzoneName =
                             location.subzoneName ~= "" and location.subzoneName or
-                                L["Unknown subzone"]
+                            L["Unknown subzone"]
                         GameTooltip:AddLine(
                             L["%s / %s - %s"]:format(location.zoneName,
-                                                     subzoneName, SecondsToTime(
-                                                         location.observedSeconds or
-                                                             0)), 1, 1, 1)
+                                subzoneName, SecondsToTime(
+                                    location.observedSeconds or
+                                    0)), 1, 1, 1)
                     end
                 end
                 GameTooltip:AddLine(L["Items:"], 0.2, 1, 0.2)
@@ -792,13 +793,13 @@ function FM:RefreshWindow()
                 end)
                 for index = 1, math.min(12, #items) do
                     GameTooltip:AddLine(L["  %s: %d"]:format(items[index].name,
-                                                             items[index]
-                                                                 .quantity), 1,
-                                        1, 1)
+                            items[index]
+                            .quantity), 1,
+                        1, 1)
                 end
                 if #items > 12 then
                     GameTooltip:AddLine(L["  and %d more"]:format(#items - 12),
-                                        0.8, 0.8, 0.8)
+                        0.8, 0.8, 0.8)
                 end
                 GameTooltip:Show()
             end)
@@ -816,7 +817,7 @@ function FM:RefreshWindow()
             if ignored then label = label .. L[" - ignored"] end
             row.text:SetText(label)
             row.icon:SetTexture(C_Item.GetItemIconByID(itemID) or
-                                    CC.icons.DEFAULT)
+                CC.icons.DEFAULT)
             row:SetScript("OnMouseUp", function(_, button)
                 if button ~= "RightButton" then return end
                 frame.contextItemID = itemID
@@ -828,9 +829,9 @@ function FM:RefreshWindow()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetText(name)
                 GameTooltip:AddLine(L["%d total observed"]:format(itemCount), 1,
-                                    1, 1)
+                    1, 1)
                 GameTooltip:AddLine(L["Right-click for item actions."], 0.8,
-                                    0.8, 0.8)
+                    0.8, 0.8)
                 if item.unlocatedTotal and item.unlocatedTotal > 0 then
                     GameTooltip:AddLine(
                         L["%d observed without location"]:format(
@@ -838,12 +839,12 @@ function FM:RefreshWindow()
                 end
                 if ignored then
                     GameTooltip:AddLine(L["Tracking is ignored for this item."],
-                                        1, 0.6, 0.2)
+                        1, 0.6, 0.2)
                 end
 
                 local zones = {}
                 for mapID, itemZone in pairs(item.zones or {}) do
-                    zones[#zones + 1] = {mapID = mapID, data = itemZone}
+                    zones[#zones + 1] = { mapID = mapID, data = itemZone }
                 end
                 table.sort(zones, function(a, b)
                     return a.data.count > b.data.count
@@ -851,7 +852,7 @@ function FM:RefreshWindow()
 
                 if #zones == 0 then
                     GameTooltip:AddLine(L["No location data recorded."], 0.8,
-                                        0.8, 0.8, true)
+                        0.8, 0.8, true)
                 else
                     GameTooltip:AddLine(L["Observed locations:"], 0.2, 1, 0.2)
                     for _, entryData in ipairs(zones) do
@@ -859,7 +860,7 @@ function FM:RefreshWindow()
                         local stats = entryData.data
                         GameTooltip:AddLine(
                             L["%s - %d items"]:format(stats.zoneName,
-                                                      stats.count), 1, 1, 1)
+                                stats.count), 1, 1, 1)
                         if zone and zone.observedSeconds > 0 then
                             GameTooltip:AddLine(
                                 L["%.1f/hour over %s in %d sessions"]:format(
@@ -877,9 +878,9 @@ function FM:RefreshWindow()
                             }
                         end
                         table.sort(subzones,
-                                   function(a, b)
-                            return a.count > b.count
-                        end)
+                            function(a, b)
+                                return a.count > b.count
+                            end)
                         for subzoneIndex = 1, math.min(3, #subzones) do
                             GameTooltip:AddLine(
                                 L["  %s: %d"]:format(
@@ -892,21 +893,21 @@ function FM:RefreshWindow()
                             hotspots[#hotspots + 1] = hotspot
                         end
                         table.sort(hotspots,
-                                   function(a, b)
-                            return a.count > b.count
-                        end)
+                            function(a, b)
+                                return a.count > b.count
+                            end)
                         if #hotspots > 0 then
                             GameTooltip:AddLine(L["Approximate hotspots:"], 0.2,
-                                                1, 0.2)
+                                1, 0.2)
                         end
                         for hotspotIndex = 1, math.min(3, #hotspots) do
                             local hotspot = hotspots[hotspotIndex]
                             GameTooltip:AddLine(
                                 L["  %.1f%%, %.1f%% (%d)"]:format(hotspot.x *
-                                                                      100,
-                                                                  hotspot.y *
-                                                                      100,
-                                                                  hotspot.count),
+                                    100,
+                                    hotspot.y *
+                                    100,
+                                    hotspot.count),
                                 0.8, 0.8, 0.8)
                         end
                     end
@@ -921,9 +922,9 @@ function FM:RefreshWindow()
     frame.emptyMessage:SetText("")
     if #entries == 0 then
         local emptyMessage = showingSessions and
-                                 L["No farming sessions recorded yet."] or
-                                 showingIgnored and L["No ignored items."] or
-                                 L["No tracked items yet. Start a session to collect loot."]
+            L["No farming sessions recorded yet."] or
+            showingIgnored and L["No ignored items."] or
+            L["No tracked items yet. Start a session to collect loot."]
         frame.emptyMessage:SetText(emptyMessage)
         frame.content:SetHeight(40)
     else
@@ -960,7 +961,7 @@ function FM:StartSession()
     }
     data.activeSessionID = sessionID
     self.locationTimer = self:ScheduleRepeatingTimer("TickActiveSession",
-                                                     LOCATION_TIMER_INTERVAL)
+        LOCATION_TIMER_INTERVAL)
     self:RefreshWindow()
     CC:Print(L["Farming session started."])
 end
@@ -1029,8 +1030,8 @@ function FM:GetBestLocation(itemID)
                 perHour = itemZone.count * 3600 / seconds
             }
             candidate.provisional = candidate.sessionCount <
-                                        MIN_RECOMMENDATION_SESSIONS or seconds <
-                                        MIN_RECOMMENDATION_SECONDS
+                MIN_RECOMMENDATION_SESSIONS or seconds <
+                MIN_RECOMMENDATION_SECONDS
             if not best or candidate.perHour > best.perHour then
                 best = candidate
             end
