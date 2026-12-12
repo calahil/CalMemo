@@ -78,14 +78,14 @@ local function AddCraftTask(struct)
     for i = #CC.db.profile.tasks, 1, -1 do
         if CC.db.profile.tasks[i].recipeID == struct.recipeID then
             StaticPopup_Show("CALCORE_INFO_DIALOG",
-                             L["You already added this Task."])
+                             L["You already added this Crafting Task."])
             return
         end
     end
 
     CC.db.profile.tasks[#CC.db.profile.tasks + 1] = struct
     InsertCraftTask(CC.Frames.craftingFrame.db, struct)
-    CC:Yell(L["Task Added!"])
+    CC:Yell(L["Crafting Task Added!"])
 end
 
 local function RemoveCraftTask(struct)
@@ -96,7 +96,7 @@ local function RemoveCraftTask(struct)
     end
 
     PurgeCraftTask(CC.Frames.craftingFrame.db, struct)
-    CC:Yell(L["Task Completed!"])
+    CC:Yell(L["Crafting Task Completed!"])
 end
 
 local function GetSelectedRecipeDetails()
@@ -232,7 +232,7 @@ local function SetupProfessionQueueControls()
     local queueBtn = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
     queueBtn:SetSize(110, 22)
     queueBtn:SetPoint("LEFT", incBtn, "RIGHT", 6, 0)
-    queueBtn:SetText("Queue")
+    queueBtn:SetText(L["Queue"])
 
     -- Helper to safely read and clamp quantity
     local function GetQuantity()
@@ -279,7 +279,7 @@ local function SetupProfessionQueueControls()
         local qty = GetQuantity()
         local details = GetSelectedRecipeDetails() -- From previous step
         if not details then
-            print("CalCore: Select a recipe before adding it to the task list.")
+            print(L["CalCore: Select a recipe before adding it to the task list."])
             return
         end
         local mats = {}
@@ -380,20 +380,20 @@ local function TryCraftPendingRecipe(pending)
     local quantityInput = page.CreateMultipleInputBox
     if not quantityInput or not quantityInput:IsShown() or
         not quantityInput:IsEnabled() then
-        print("CalCore: Quantity input is unavailable for this recipe.")
+        print(L["CalCore: Quantity input is unavailable for this recipe."])
         return
     end
 
     local requestedQty = math.floor(pending.craftQty)
     local maxQty = page:GetCraftableCount()
     if type(maxQty) ~= "number" then
-        print("CalCore: Could not determine the craftable quantity.")
+        print(L["CalCore: Could not determine the craftable quantity."])
         return
     end
     local appliedQty = math.min(requestedQty, maxQty)
 
     if appliedQty < 1 then
-        print("CalCore: No crafts are currently available.")
+        print(L["CalCore: No crafts are currently available."])
         return
     end
 
@@ -401,7 +401,7 @@ local function TryCraftPendingRecipe(pending)
 
     if appliedQty < requestedQty then
         print(
-            ("CalCore: Set quantity to %d; only that many crafts are currently available."):format(
+            (L["CalCore: Set quantity to %d; only that many crafts are currently available."]):format(
                 appliedQty))
     end
 
@@ -428,7 +428,7 @@ local function CraftItem(data)
 
     if type(data.recipeID) ~= "number" or type(data.craftQty) ~= "number" or
         data.craftQty < 1 then
-        print("CalCore: This task is missing a valid recipe ID or quantity.")
+        print(L["CalCore: This task is missing a valid recipe ID or quantity."])
         return
     end
 
@@ -466,7 +466,7 @@ local function CraftItem(data)
 
         FinishPendingCraft(pending)
         print(
-            "CalCore: Could not open that recipe. Check that you have learned it.")
+            L["CalCore: Could not open that recipe. Check that you have learned it."])
     end)
 end
 
@@ -614,7 +614,7 @@ local function SetupWindow(frame)
         row.tooltipTitle = CC.name
         row.tooltipText = {
             data.memo or data.name or "", " ",
-            "|cffeda55fLeft-Click|r to craft item(s)."
+            L["|cffeda55fLeft-Click|r to craft item(s)."]
         }
         row:SetScript("OnEnter", OnButtonEnter)
         row:SetScript("OnLeave", OnButtonLeave)

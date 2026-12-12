@@ -82,8 +82,7 @@ local function IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
 ---------------------
 -- Frame Functions --
 ---------------------
-function CC:Window(name)
-    --[[ Main Frame ]]
+local function baseFrame(name)
     local f =
         CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
     f.DefaultSize = { width = 340, height = 440 }
@@ -104,13 +103,24 @@ function CC:Window(name)
         f.InsetBg:SetColorTexture(0, 0, 0, 0.5)
         f.InsetBg:SetAlpha(0.5)
     end
+    return f
+end
 
+function CC:MoneyPopup(name)
+    local f = baseFrame(name)
+    f:SetSize(250,250)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER")
+    f.moneyFrame = CreateFrame("Frame", "Money", f, "SmallMoneyFrameTemplate")
+    f.moneyFrame:SetPoint("CENTER")
+
+    return f
+end
+
+function CC:Window(name)
+    --[[ Main Frame ]]
+    local f = baseFrame(name)
     local inset = f
-
-    --[[local parchment = inset:CreateTexture(nil, "BACKGROUND", nil, 2)
-    parchment:SetPoint("TOPLEFT", inset, "TOPLEFT", 3, -26)
-    parchment:SetPoint("BOTTOMRIGHT", inset, "BOTTOMRIGHT", -30, 3)
-    parchment:SetAtlas("QuestBG-Parchment")]]
 
     --[[ Scroll Box ]]
     f.scrollBox = CreateFrame("Frame", nil, inset, "WowScrollBoxList")

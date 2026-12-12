@@ -17,17 +17,27 @@ L["The message to be displayed when you get home."] = true
 L["<Your Message>"] = true
 L["Show on Screen"] = true
 L["Whether to show the message on screen or in chat when you get home."] = true
+L["You already added this Trainer note."] = true
+L["Trainer Note Added!"] = true
 L["CalCore: %s is at %.1f, %.1f"] = true
 L["Task: '"] = true
 L["' is complete"] = true
 L["CalCore: No matching trainer for "] = true
 L[" in this city."] = true
+L["You do not have enough money."] = true
+L["Purchased "] = true
+L[" spell(s) for "] = true
+L[" copper!"] = true
+L["Buy all %s available spells?"] = true
+L["You just leveled up and have spells to learn! Do you want to set a reminder to see a trainer?"] = true
 
 --Minimap Config
 L["Minimap"] = true
 L["CalCore"] = true
-L["|cffeda55fLeft-Click|r to toggle memo window."] = true
-L["|cffeda55fRight-Click|r to open addon settings."] = true
+L["|cffeda55fLeft-Click|r to toggle trainer window."] = true
+L["|cffeda55fShift Left-Click|r to toggle crafting window."] = true
+L["|cffeda55fShift Right-Click|r to open addon settings."] = true
+L["|cffeda55fRight-Click|r to toggle farming window."] = true
 L["You have changed zones!"] = true
 
 --Crafting
@@ -35,10 +45,22 @@ L["CalCore Crafting Window"] = true
 L["Crafting Module"] = true
 L["Enable Crafting Module"] = true
 L["Crafted %s (%d/%d)"] = true
+L["You already added this Crafting task."] = true
+L["Crafting Task Added!"] = true
+L["Crafting Task Completed!"] = true
 L["CalCore: Quantity input is unavailable for this recipe."] = true
 L["CalCore: No crafts are currently available."] = true
 L["CalCore: This task is missing a valid recipe ID or quantity."] = true
 L["CalCore: Could not open that recipe. Check that you have learned it."] = true
+L["CalCore: Select a recipe before adding it to the task list."] = true
+L["CalCore: Quantity input is unavailable for this recipe."] = true
+L["CalCore: Could not determine the craftable quantity."] = true
+L["CalCore: No crafts are currently available."] = true
+L["CalCore: Set quantity to %d; only that many crafts are currently available."] = true
+L["CalCore: This task is missing a valid recipe ID or quantity."] = true
+L["CalCore: Could not open that recipe. Check that you have learned it."] = true
+L["|cffeda55fLeft-Click|r to craft item(s)."] = true
+L["Queue"] = true
 L["Farming suggestions for %s"] = true
 L["%s: need %d more. Best observed: %s (%.1f/hour, %d found over %s in %d sessions)%s"] = true
 L["No CalCore location history yet."] = true
@@ -97,15 +119,6 @@ L["Locations:"] = true
 L["%s / %s - %s"] = true
 L["Items:"] = true
 L["  and %d more"] = true
-
---Tasks
-L["You already added this Task."] = true
-L["Task Added!"] = true
-L["Task Completed!"] = true
-
---Memos
-L["You already added this Memo."] = true
-L["Memo Added!"] = true
 
 --Slash command setup
 L["|cff0070deSNow|r "] = true

@@ -5,13 +5,12 @@ local TM = CC:NewModule(MODNAME, "AceEvent-3.0", "AceHook-3.0")
 local TomTom = _G["TomTom"]
 local HBDPins = _G["HBDPins"]
 
-StaticPopupDialogs["CALCORE_TRAINER"] = {
-    text = "You just leveled up and have spells to learn! Do you want to set a reminder to see a trainer?",
+StaticPopupDialogs["CALCORE_TRAINER_ADDMEMO"] = {
+    text = L["You just leveled up and have spells to learn! Do you want to set a reminder to see a trainer?"],
     button1 = YES,
     button2 = NO,
     OnAccept = function(self, data, data2)
         CC:AddMemo(CC.blizzUI.spells[1])
-        print("User clicked Yes!")
     end,
     OnCancel = function(self, data, reason)
         if reason == "clicked" then print("User clicked No!") end
@@ -20,6 +19,36 @@ StaticPopupDialogs["CALCORE_TRAINER"] = {
     whileDead = true,
     hideOnEscape = true,
     preferredIndex = 3 -- Helps prevent UI taint with Blizzard popups
+}
+
+StaticPopupDialogs["CALCORE_TRAINER_PURCHASE"] = {
+    text = L["Buy all %s available spells?"],
+    button1 = ACCEPT,
+    button2 = CANCEL,
+    hasMoneyFrame = 1,
+    OnShow = function(self, data)
+        -- 'data' receives the copper amount passed into StaticPopup_Show
+        MoneyFrame_Update(self.MoneyFrame, data.totalCost)
+    end,
+    OnAccept = function(self, data)
+        for i = GetNumTrainerServices(), 1, -1 do
+            local name, category, icon, rank = GetTrainerServiceInfo(i)
+            if category == "available" and data.spellData[name] then
+                if data.spellData[name].spellCost <= GetMoney() then
+                    BuyTrainerService(i)
+                else
+                    StaticPopup_Show("CALCORE_INFO_DIALOG",
+                        L["You do not have enough money."])
+                end
+            end
+        end
+
+        print(L["Purchased "] .. tostring(#data.spellData) .. L[" spell(s) for "] .. tostring(data.totalCost) .. L[" copper!"])
+        -- Run your addon's purchase logic here
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
 }
 
 CC.trainerButtons = {}
@@ -253,21 +282,30 @@ trainerWatcher:SetScript("OnEvent", function(self, event, ...)
 
         if test == 0 then return end
 
-        print("i fired " .. tostring(test))
-        -- WIP
         local totalCost = 0
-        local gold = GetMoney()
-        CC:Print("Total Copper:", gold)
+        local count = 0
+        local spells = {}
+
         for i = 1, GetNumTrainerServices() do
             local name, category, icon, rank = GetTrainerServiceInfo(i)
             if category == "available" then
                 local cost = GetTrainerServiceCost(i)
                 totalCost = totalCost + cost
-                CC:Print("| Name:", name, "| Category:", category, "| Icon:", icon, "| Rank:", rank, "| Cost:", cost)
+                count = count + 1
+                spells[name] = {
+                    spellCost = cost,
+                    spellRank = rank,
+                    spellIcon = icon
+                }
             end
         end
-        local diff = gold - totalCost
-        CC:Print("Cost to Gold Difference:", diff)
+
+        local basket = {
+            totalCost = totalCost,
+            spellData = spells
+        }
+
+        StaticPopup_Show("CALCORE_TRAINER_PURCHASE", count, nil, basket)
     end
     local npcID = GetTargetNpcID()
     if not npcID then return end
@@ -495,7 +533,7 @@ local function OnLevelChanged(self, event, ...)
     local _, _, newLevel = ...
 
     local level = tonumber(newLevel) or UnitLevel("player")
-    if CC:IsEven(level) then StaticPopup_Show("CALCORE_TRAINER") end
+    if CC:IsEven(level) then StaticPopup_Show("CALCORE_TRAINER_ADDMEMO") end
 end
 
 function TM:OnEnable()
@@ -551,7 +589,7 @@ function CC:AddMemo(struct)
     for i = #CC.db.profile.memos, 1, -1 do
         if CC.db.profile.memos[i].category == struct.category then
             StaticPopup_Show("CALCORE_INFO_DIALOG",
-                L["You already added this Memo."])
+                L["You already added this Trainer note."])
             return
         end
     end
@@ -559,5 +597,5 @@ function CC:AddMemo(struct)
     CC.db.profile.memos[#CC.db.profile.memos + 1] = struct
     CC.Frames.trainerFrame.db:Insert(struct)
     UpdateTrainerFrameVisibility()
-    CC:Yell(L["Memo Added!"])
+    CC:Yell(L["Trainer Note Added"])
 end

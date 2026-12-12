@@ -67,12 +67,12 @@ local function GetTraitSpellInfo(spellID)
         local spellInfo = C_Spell.GetSpellInfo(spellID)
         if type(spellInfo) == "table" then
             name = spellInfo.name
-            icon = spellInfo.iconID or spellInfo.iconFileID or spellInfo.icon
+            icon = spellInfo.iconID or spellInfo.originalIconID or spellInfo.icon
         end
     end
 
-    if not name and GetSpellInfo then
-        local spellName, _, spellIcon = GetSpellInfo(spellID)
+    if not name and C_Spell.GetSpellInfo then
+        local spellName, _, spellIcon = C_Spell.GetSpellInfo(spellID)
         name = spellName
         icon = icon or spellIcon
     end

@@ -5,7 +5,7 @@ local addonName, Engine = ...
 ---@field Window fun(self: CC, name: string): table
 ---@field GetModule fun(self: CC, name: string, silent?: boolean): AceAddon-3.0|nil
 local CC = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceConsole-3.0",
-                                            "AceEvent-3.0", "AceTimer-3.0")
+    "AceEvent-3.0", "AceTimer-3.0")
 CC.Frames = {}
 
 local L = LibStub("AceLocale-3.0"):GetLocale(addonName, false)
@@ -69,17 +69,17 @@ CC.playerGUID = UnitGUID("player")
 
 CC.DF = {}
 CC.DF["profile"] = {
-    debug = {enable = false},
-    trainers = {enable = true, message = "Welcome Home!", showOnScreen = true},
-    crafting = {enable = true},
-    farming = {enable = true},
-    talents = {enable = true},
-    player = {prof1 = "", prof2 = ""},
+    debug = { enable = false },
+    trainers = { enable = true, message = "Welcome Home!", showOnScreen = true },
+    crafting = { enable = true },
+    farming = { enable = true },
+    talents = { enable = true },
+    player = { prof1 = "", prof2 = "" },
     memos = {},
     tasks = {}
 }
 CC.DF["global"] = {
-    minimap = {hide = false},
+    minimap = { hide = false },
     farming = {
         schemaVersion = 1,
         nextSessionID = 1,
@@ -93,7 +93,7 @@ CC.DF["global"] = {
 CC.privateVars = {}
 CC.privateVars["profile"] = {} -- Defaults
 
-CC.options = {name = addonName .. " " .. CC.ver, type = "group", args = {}}
+CC.options = { name = addonName .. " " .. CC.ver, type = "group", args = {} }
 
 Engine[1] = CC
 Engine[2] = L
@@ -109,7 +109,7 @@ CC.options.args = {
         type = "description",
         name = L["A suite of leveling and profession tools."]
     },
-    h1 = {order = 4, type = "header", name = ""},
+    h1 = { order = 4, type = "header", name = "" },
     debug = {
         order = 8,
         name = L["Debug Mode"],
@@ -122,7 +122,7 @@ CC.options.args = {
 function CC:OnInitialize()
     self.db = LibStub("AceDB-3.0"):New("CCDB", self.DF)
     self.charSettings = LibStub("AceDB-3.0"):New("CCPrivateDB",
-                                                 self.privateVars)
+        self.privateVars)
     self.private = self.charSettings.profile
     self.global = self.db.global
 
@@ -131,10 +131,10 @@ function CC:OnInitialize()
     self.db.RegisterCallback(self, "OnProfileReset", "UpdateAll")
 
     LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_options",
-                                                  self.options)
+        self.options)
     local profiles = LibStub("AceDBOptions-3.0"):GetOptionsTable(self.db)
     LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName .. "_Profiles",
-                                                  profiles)
+        profiles)
     self.Frames.optionsFrame =
         LibStub("AceConfigDialog-3.0"):AddToBlizOptions(
             addonName .. "_options", addonName)
@@ -150,29 +150,60 @@ function CC:OnInitialize()
         icon = "Interface\\AddOns\\CalCore\\Media\\icon",
         OnClick = function(self, button)
             if button == "LeftButton" then
-                if not CC.Frames.trainerFrame then return end
-
-                if CC.Frames.trainerFrame:IsShown() then
-                    CC.Frames.trainerFrame:Hide()
+                if IsShiftKeyDown() then
+                    if not CC.Frames.craftingFrame then
+                        Settings.OpenToCategory(CC.Frames.optionsFrame.name)
+                    else
+                        if CC.Frames.craftingFrame:IsShown() then
+                            CC.Frames.craftingFrame:Hide()
+                        else
+                            CC.Frames.craftingFrame:Show()
+                        end
+                    end
+                    return
                 else
-                    CC.Frames.trainerFrame:Show()
+                    if not CC.Frames.trainerFrame then
+                        Settings.OpenToCategory(CC.Frames.optionsFrame.name)
+                    else
+                        if CC.Frames.trainerFrame:IsShown() then
+                            CC.Frames.trainerFrame:Hide()
+                        else
+                            CC.Frames.trainerFrame:Show()
+                        end
+                    end
                 end
             elseif button == "RightButton" then
-                Settings.OpenToCategory(CC.Frames.optionsFrame.name)
+                if IsShiftKeyDown() then
+                    Settings.OpenToCategory(CC.Frames.optionsFrame.name)
+                else
+                    if not CC.Frames.farmingFrame then
+                        Settings.OpenToCategory(CC.Frames.optionsFrame.name)
+                    else
+                        if CC.Frames.farmingFrame:IsShown() then
+                            CC.Frames.farmingFrame:Hide()
+                        else
+                            CC.Frames.farmingFrame:Show()
+                        end
+                    end
+                end
             end
         end,
         OnTooltipShow = function(tooltip)
             tooltip:AddLine(L["CalCore"])
             tooltip:AddLine(" ")
-            tooltip:AddLine(L["|cffeda55fLeft-Click|r to toggle memo window."],
-                            1, 1, 1)
+            tooltip:AddLine(L["|cffeda55fLeft-Click|r to toggle trainer window."],
+                1, 1, 1)
+             tooltip:AddLine(L["|cffeda55fShift Left-Click|r to toggle crafting window."],
+                1, 1, 1)
             tooltip:AddLine(
-                L["|cffeda55fRight-Click|r to open addon settings."], 1, 1, 1)
+                L["|cffeda55fShift Right-Click|r to open addon settings."], 1, 1, 1)
+            tooltip:AddLine(
+                L["|cffeda55fRight-Click|r to toggle farming window."], 1, 1, 1)
         end
     })
     LDBIcon:Register("CalCore", calCoreLDB, self.db.global.minimap)
 
-    for _, name in ipairs({"trainers", "crafting", "farming", "talents"}) do
+    for _, name in ipairs({ "trainers", "crafting", "farming", "talents" }) do
         local module = self:GetModule(name, true)
         if module then
             module:SetEnabledState(self.db.profile[name].enable)
@@ -185,7 +216,7 @@ end
 
 function CC:UpdateAll()
     self.global = self.db.global
-    for _, name in ipairs({"trainers", "crafting", "farming", "talents"}) do
+    for _, name in ipairs({ "trainers", "crafting", "farming", "talents" }) do
         local module = self:GetModule(name, true)
         local enabled = self.db.profile[name].enable
         if module and module:IsEnabled() ~= enabled then
@@ -217,4 +248,3 @@ function CC:SlashCommand(msg)
         CC:Print(L["Use /cc farm to open the farming window."])
     end
 end
-
