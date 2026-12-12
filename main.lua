@@ -151,24 +151,30 @@ function CC:OnInitialize()
         OnClick = function(self, button)
             if button == "LeftButton" then
                 if IsShiftKeyDown() then
-                    if not CC.Frames.craftingFrame then
+                    if not CC.db.profile.crafting.enable then
                         Settings.OpenToCategory(CC.Frames.optionsFrame.name)
                     else
                         if CC.Frames.craftingFrame:IsShown() then
                             CC.Frames.craftingFrame:Hide()
                         else
                             CC.Frames.craftingFrame:Show()
+                            if not CC:IsMaximized(CC.Frames.craftingFrame) then
+                                CC.Frames.craftingFrame.btn:Maximize()
+                            end
                         end
                     end
                     return
                 else
-                    if not CC.Frames.trainerFrame then
+                    if not CC.db.profile.trainers.enable then
                         Settings.OpenToCategory(CC.Frames.optionsFrame.name)
                     else
                         if CC.Frames.trainerFrame:IsShown() then
                             CC.Frames.trainerFrame:Hide()
                         else
                             CC.Frames.trainerFrame:Show()
+                            if not CC:IsMaximized(CC.Frames.trainerFrame) then
+                                CC.Frames.trainerFrame.btn:Maximize()
+                            end
                         end
                     end
                 end
@@ -176,7 +182,7 @@ function CC:OnInitialize()
                 if IsShiftKeyDown() then
                     Settings.OpenToCategory(CC.Frames.optionsFrame.name)
                 else
-                    if not CC.Frames.farmingFrame then
+                    if not CC.db.profile.farming.enable then
                         Settings.OpenToCategory(CC.Frames.optionsFrame.name)
                     else
                         if CC.Frames.farmingFrame:IsShown() then

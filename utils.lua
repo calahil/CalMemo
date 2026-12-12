@@ -78,7 +78,7 @@ function CC:Yell(msg)
 end
 
 local MinimizedSize = 40
-local function IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
+function CC:IsMaximized(frame) return frame:GetHeight() > MinimizedSize end
 ---------------------
 -- Frame Functions --
 ---------------------
@@ -154,12 +154,12 @@ function CC:Window(name)
         end
     end
 
-    local btn = CreateFrame("Frame", nil, f,
+    f.btn = CreateFrame("Frame", nil, f,
         "MaximizeMinimizeButtonFrameTemplate")
 
-    btn:SetSize(20, 20)
-    btn:SetPoint("RIGHT", f.CloseButton, "LEFT", -3, 0)
-    btn:SetOnMaximizedCallback(function(self)
+    f.btn:SetSize(20, 20)
+    f.btn:SetPoint("RIGHT", f.CloseButton, "LEFT", -3, 0)
+    f.btn:SetOnMaximizedCallback(function(self)
         local f = self:GetParent()
         if not f then
             print("Error: parent frame not found")
@@ -172,7 +172,7 @@ function CC:Window(name)
         SetBodyShown(true)
         f:SetSize(f.DefaultSize.width, f.DefaultSize.height)
     end)
-    btn:SetOnMinimizedCallback(function(self)
+    f.btn:SetOnMinimizedCallback(function(self)
         local f = self:GetParent()
         if not f then
             print("Error: parent frame not found")
@@ -186,10 +186,10 @@ function CC:Window(name)
         f:SetSize(f.DefaultSize.width, MinimizedSize)
     end)
 
-    if IsMaximized(f) then
-        btn:Maximize()
+    if CC:IsMaximized(f) then
+        f.btn:Maximize()
     else
-        btn:Minimize()
+        f.btn:Minimize()
     end
 
     return f

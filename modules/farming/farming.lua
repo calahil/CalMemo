@@ -932,7 +932,7 @@ function FM:RefreshWindow()
 end
 
 function FM:OpenWindow()
-    self:Initialize()
+    Initialize()
     self:RefreshWindow()
     CC.Frames.farmingFrame:Show()
 end
