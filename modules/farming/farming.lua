@@ -521,10 +521,7 @@ CC.options.args.farming = {
 
 local function Initialize()
     if CC.Frames.farmingFrame then return end
-    local eventFrame = CreateFrame("Frame", "CalFarmMouseOverFrame")
     local frame = CC:BaseFrame(L["CalCore Farming History"], { width = 330, height = 500 })
-    eventFrame:SetSize(250, 350)
-    eventFrame:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
 
     frame.status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
@@ -550,7 +547,7 @@ local function Initialize()
     frame.activeTab = 1
     frame.tabs = {}
     local tabLabels = { L["Tracked"], L["Ignored"], L["Session History"] }
-    local tabOffsets = { 12, 92, 172 }
+    local tabOffsets = { 12, 84, 154 } -- { 12, 92, 172 }
     local tabWidths = { 80, 80, 140 }
     for index, label in ipairs(tabLabels) do
         local tab = CreateFrame("Button", "CalCoreFarmingFrameTab" .. index,
@@ -652,13 +649,27 @@ local function Initialize()
         for _, tab in ipairs(frame.tabs) do tab:SetAlpha(alpha) end
     end
 
-    eventFrame:SetScript("OnEnter", function() SetChromeAlpha(1) end)
+    local function IsChromeHovered()
+        if frame:IsMouseOver() then return true end
+        for _, tab in ipairs(frame.tabs) do
+            if tab:IsMouseOver() then return true end
+        end
+        return false
+    end
 
-    eventFrame:SetScript("OnLeave", function()
+    local function OnChromeLeave()
         C_Timer.After(0, function()
-            if not eventFrame:IsMouseOver() then SetChromeAlpha(0) end
+            if not IsChromeHovered() then SetChromeAlpha(0) end
         end)
-    end)
+    end
+
+    frame:SetScript("OnEnter", function() SetChromeAlpha(1) end)
+    frame:SetScript("OnLeave", OnChromeLeave)
+    for _, tab in ipairs(frame.tabs) do
+        tab:SetScript("OnEnter", function() SetChromeAlpha(1) end)
+        tab:SetScript("OnLeave", OnChromeLeave)
+    end
+
     frame.CustomFrames[#frame.CustomFrames + 1] = frame.scroll
 
     if CC:IsMaximized(frame) then

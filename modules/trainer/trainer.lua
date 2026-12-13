@@ -526,8 +526,6 @@ local function OnZoneChanged(self, event, ...)
     --[[ Compare against both subzone and main zone (e.g. "Trade District" or "Stormwind City") ]]
     if bindLocation == subzone or (subzone == "" and bindLocation == zone) then
         CC:Yell(CC.db.profile.trainers.message)
-    else
-        CC:Print(L["You have changed zones!"], zone, subzone)
     end
 end
 
